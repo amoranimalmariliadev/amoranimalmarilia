@@ -18,6 +18,7 @@
 <body>
 
 <script>var ROOT='..';</script>
+<script src="../static/js/security.js"></script>
 <script src="../components/header.js"></script>
 
 <main class="container mt-4 mb-5">
@@ -71,7 +72,7 @@
         </div>
       </div>
       <div class="card-footer" style="padding:1rem;text-align:center;border-top:1px solid var(--border-color);">
-        <button onclick="gerarComprovante()" class="btn btn-primary" target="_blank">
+        <button type="button" onclick="gerarComprovante()" class="btn btn-primary">
           <i class="bi bi-file-earmark-pdf me-2"></i>Guardar Comprovante
         </button>
         <a href="castracao_mutirao.html" class="btn btn-cancel">
@@ -118,6 +119,11 @@ var dados = null;
 })();
 
 function preencherDados() {
+  var esc = window.Safe ? window.Safe.escapeHtml : function (v) {
+    return String(v === null || v === undefined ? '' : v)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  };
   document.getElementById('resp-nome').textContent = dados.nome || '-';
   document.getElementById('resp-contato').textContent = dados.contato || '-';
 
@@ -134,18 +140,18 @@ function preencherDados() {
   dados.pets.forEach(function(pet, idx) {
     var ticketSpan = document.createElement('span');
     ticketSpan.className = 'badge badge-danger';
-    ticketSpan.innerHTML = '<i class="bi bi-ticket-perforated me-1"></i>' + pet.ticket;
+    ticketSpan.innerHTML = '<i class="bi bi-ticket-perforated me-1"></i>' + esc(pet.ticket);
     ticketsContainer.appendChild(ticketSpan);
 
-    var cols = '<td><span class="badge badge-danger">' + pet.ticket + '</span></td>';
-    cols += '<td><strong>' + (pet.nome || '-') + '</strong></td>';
-    cols += '<td>' + (pet.especie ? pet.especie.charAt(0).toUpperCase() + pet.especie.slice(1) : '-') + '</td>';
-    cols += '<td>' + (pet.sexo ? pet.sexo.charAt(0).toUpperCase() + pet.sexo.slice(1) : '-') + '</td>';
-    cols += '<td>' + (pet.periodo ? pet.periodo.charAt(0).toUpperCase() + pet.periodo.slice(1) : '-') + '</td>';
-    cols += '<td>' + (pet.idade || '-') + '</td>';
-    cols += '<td>' + (pet.peso || '-') + '</td>';
+    var cols = '<td><span class="badge badge-danger">' + esc(pet.ticket) + '</span></td>';
+    cols += '<td><strong>' + esc(pet.nome || '-') + '</strong></td>';
+    cols += '<td>' + esc(pet.especie ? pet.especie.charAt(0).toUpperCase() + pet.especie.slice(1) : '-') + '</td>';
+    cols += '<td>' + esc(pet.sexo ? pet.sexo.charAt(0).toUpperCase() + pet.sexo.slice(1) : '-') + '</td>';
+    cols += '<td>' + esc(pet.periodo ? pet.periodo.charAt(0).toUpperCase() + pet.periodo.slice(1) : '-') + '</td>';
+    cols += '<td>' + esc(pet.idade || '-') + '</td>';
+    cols += '<td>' + esc(pet.peso || '-') + '</td>';
     cols += '<td>' + (pet.vacinado === true || pet.vacinado === 'true' ? '<span class="badge badge-success">Sim</span>' : '<span class="badge badge-danger">Não</span>') + '</td>';
-    cols += '<td><span class="badge badge-warning">' + (pet.status || 'PENDENTE') + '</span></td>';
+    cols += '<td><span class="badge badge-warning">' + esc(pet.status || 'PENDENTE') + '</span></td>';
 
     var tr = document.createElement('tr');
     tr.innerHTML = cols;
@@ -164,8 +170,34 @@ function formatarDataExtenso(dataStr) {
   return dia + ' de ' + (meses[mes - 1] || '?') + ' de ' + ano;
 }
 
+async function loadPdfMake() {
+  if (window.pdfMake) return window.pdfMake;
+  if (!window.__pdfMakeLoading) {
+    window.__pdfMakeLoading = new Promise(function(resolve, reject) {
+      var s1 = document.createElement('script');
+      s1.src = '../static/js/pdfmake/pdfmake.min.js';
+      s1.onload = function() {
+        var s2 = document.createElement('script');
+        s2.src = '../static/js/pdfmake/vfs_fonts.js';
+        s2.onload = function() { resolve(); };
+        s2.onerror = reject;
+        document.head.appendChild(s2);
+      };
+      s1.onerror = reject;
+      document.head.appendChild(s1);
+    });
+  }
+  await window.__pdfMakeLoading;
+  return window.pdfMake;
+}
+
 async function gerarComprovante() {
   if (!dados) { alert('Nenhum dado para gerar comprovante.'); return; }
+
+  await loadPdfMake();
+  var pdfMake = window.pdfMake;
+  var safe = window.Safe || {};
+  var isAdmin = safe.isAdmin ? safe.isAdmin() : document.body.classList.contains('admin-mode');
 
   var terapeuta = dados.pets[0];
 
@@ -174,6 +206,17 @@ async function gerarComprovante() {
 
   var prefixo = 'M';
   var ticketExibicao = prefixo + terapeuta.ticket;
+
+  function mask(fn, value, fallback) {
+    if (isAdmin) return value || '-';
+    if (safe[fn]) return safe[fn](value || '') || fallback;
+    return fallback;
+  }
+
+  var nomeResponsavel = mask('maskName', dados.nome, '***');
+  var contatoResponsavel = mask('maskPhone', dados.contato, '*****-****');
+  var cpfResponsavel = mask('maskCpf', dados.cpf, '***.***.***-**');
+  var whatsappResponsavel = mask('maskPhone', dados.whatsapp, '*****-****');
 
   var logoBase64 = '';
   try {
@@ -188,89 +231,69 @@ async function gerarComprovante() {
     logoBase64 = '';
   }
 
-  var docDefinition = {
-    pageSize: 'A4',
-    pageOrientation: 'portrait',
-    pageMargins: [40, 80, 40, 50],
-    info: {
-      title: 'Comprovante de Inscricao - Castracao',
-      author: 'ONG Amor Animal Marilia'
-    },
-    header: {
-      margin: [20, 10, 20, 0],
+  var responsavelBody = [
+    [{ text: 'Nome:', style: 'label' }, { text: nomeResponsavel, style: 'value' }],
+    [{ text: 'Contato:', style: 'label' }, { text: contatoResponsavel, style: 'value' }],
+    [{ text: 'CPF:', style: 'label' }, { text: cpfResponsavel, style: 'value' }],
+    [{ text: 'WhatsApp:', style: 'label' }, { text: whatsappResponsavel, style: 'value' }]
+  ];
+
+  var conteudo = [
+    { text: 'TICKET: ' + ticketExibicao, style: 'ticket', alignment: 'center', margin: [0, 20, 0, 20] },
+    { text: 'DADOS DO RESPONSÁVEL', style: 'subHeader', margin: [0, 0, 0, 5] },
+    { table: { widths: ['*', '*'], body: responsavelBody }, layout: 'lightHorizontalPadding', margin: [0, 0, 0, 15] },
+    { text: 'DADOS DO PET', style: 'subHeader', margin: [0, 10, 0, 5] },
+    {
       table: {
-        widths: [70, '*', 140],
-        body: [[
-          { image: logoBase64 || '', width: 60, alignment: 'center', margin: [0, 2, 0, 2] },
-          { stack: [
-            { text: 'ONG Amor Animal Marilia', style: 'headerTitle', alignment: 'center' },
-            { text: 'Comprovante de Inscrição - Castração', style: 'headerSubtitle', alignment: 'center' },
-            { text: 'Emitido em: ' + emitDate + ' às ' + emitTime, style: 'headerDate', alignment: 'center' }
-          ], margin: [0, 5, 0, 0] },
-          { text: 'Rua Pascoal Eugenio Brasini, 701\nJd. Eldorado\nMarília - SP\nhttps://amoranimal.ong.br', style: 'addressHeader', alignment: 'right', margin: [0, 5, 5, 0] }
-        ]]
+        widths: ['*', '*', '*', '*', '*'],
+        body: (function() {
+          var rows = [[
+            { text: 'Ticket', style: 'tableHeader' },
+            { text: 'Nome', style: 'tableHeader' },
+            { text: 'Espécie', style: 'tableHeader' },
+            { text: 'Sexo', style: 'tableHeader' },
+            { text: 'Período', style: 'tableHeader' }
+          ]];
+          dados.pets.forEach(function(pet) {
+            rows.push([
+              { text: prefixo + pet.ticket, style: 'tableCell', bold: true },
+              { text: pet.nome || '-', style: 'tableCell' },
+              { text: pet.especie || '-', style: 'tableCell' },
+              { text: pet.sexo || '-', style: 'tableCell' },
+              { text: pet.periodo || '-', style: 'tableCell' }
+            ]);
+          });
+          return rows;
+        })()
       },
       layout: {
         hLineWidth: function() { return 0.5; },
         vLineWidth: function() { return 0.5; },
         hLineColor: function() { return '#cccccc'; },
         vLineColor: function() { return '#cccccc'; }
-      }
+      },
+      margin: [0, 0, 0, 15]
     },
-    content: [
-      { text: 'TICKET: ' + ticketExibicao, style: 'ticket', alignment: 'center', margin: [0, 20, 0, 20] },
-      { text: 'DADOS DO RESPONSÁVEL', style: 'subHeader', margin: [0, 0, 0, 5] },
-      {
-        table: { widths: ['*', '*'], body: [
-          [{ text: 'Nome:', style: 'label' }, { text: dados.nome || '-', style: 'value' }],
-          [{ text: 'Contato:', style: 'label' }, { text: dados.contato || '-', style: 'value' }],
-          [{ text: 'CPF:', style: 'label' }, { text: dados.cpf || '-', style: 'value' }],
-          [{ text: 'WhatsApp:', style: 'label' }, { text: dados.whatsapp || '-', style: 'value' }]
-        ]}, layout: 'lightHorizontalPadding', margin: [0, 0, 0, 15]
-      },
-      { text: 'DADOS DO PET', style: 'subHeader', margin: [0, 10, 0, 5] },
-      {
-        table: {
-          widths: ['*', '*', '*', '*', '*'],
-          body: (function() {
-            var rows = [[
-              { text: 'Ticket', style: 'tableHeader' },
-              { text: 'Nome', style: 'tableHeader' },
-              { text: 'Espécie', style: 'tableHeader' },
-              { text: 'Sexo', style: 'tableHeader' },
-              { text: 'Período', style: 'tableHeader' }
-            ]];
-            dados.pets.forEach(function(pet) {
-              rows.push([
-                { text: prefixo + pet.ticket, style: 'tableCell', bold: true },
-                { text: pet.nome || '-', style: 'tableCell' },
-                { text: pet.especie || '-', style: 'tableCell' },
-                { text: pet.sexo || '-', style: 'tableCell' },
-                { text: pet.periodo || '-', style: 'tableCell' }
-              ]);
-            });
-            return rows;
-          })()
-        },
-        layout: {
-          hLineWidth: function() { return 0.5; },
-          vLineWidth: function() { return 0.5; },
-          hLineColor: function() { return '#cccccc'; },
-          vLineColor: function() { return '#cccccc'; }
-        },
-        margin: [0, 0, 0, 15]
-      },
-      { text: 'AGENDAMENTO', style: 'subHeader', margin: [0, 10, 0, 5] },
-      {
-        table: { widths: ['*', '*'], body: [
-          [{ text: 'Tipo:', style: 'label' }, { text: dados.tipoLabel || 'Mutirão', style: 'value' }],
-          [{ text: 'Clínica:', style: 'label' }, { text: dados.clinica || 'A definir', style: 'value' }],
-          [{ text: 'Dia:', style: 'label' }, { text: dados.agenda || 'A definir', style: 'value' }],
-          [{ text: 'Status:', style: 'label' }, { text: 'PENDENTE', style: 'value' }]
-        ]}, layout: 'lightHorizontalPadding', margin: [0, 0, 0, 15]
-      },
-      { text: 'IMPORTANTE: Guarde este comprovante para apresentação no dia da castração.', style: 'footer', alignment: 'center', margin: [0, 20, 0, 5] },
-      { text: 'Em caso de dúvidas, entre em contato pelo WhatsApp (14) 99815-1723.', style: 'footer', alignment: 'center', margin: [0, 0, 0, 0] },
+    { text: 'AGENDAMENTO', style: 'subHeader', margin: [0, 10, 0, 5] },
+    {
+      table: { widths: ['*', '*'], body: [
+        [{ text: 'Tipo:', style: 'label' }, { text: dados.tipoLabel || 'Mutirão', style: 'value' }],
+        [{ text: 'Clínica:', style: 'label' }, { text: dados.clinica || 'A definir', style: 'value' }],
+        [{ text: 'Dia:', style: 'label' }, { text: dados.agenda || 'A definir', style: 'value' }],
+        [{ text: 'Status:', style: 'label' }, { text: 'PENDENTE', style: 'value' }]
+      ]}, layout: 'lightHorizontalPadding', margin: [0, 0, 0, 15]
+    },
+    { text: 'IMPORTANTE: Guarde este comprovante para apresentação no dia da castração.', style: 'footer', alignment: 'center', margin: [0, 20, 0, 5] },
+    { text: 'Em caso de dúvidas, entre em contato pelo WhatsApp (14) 99815-1723.', style: 'footer', alignment: 'center', margin: [0, 0, 0, 0] }
+  ];
+
+  if (!isAdmin) {
+    conteudo.push({
+      text: 'DOCUMENTO PÚBLICO — dados pessoais mascarados conforme a LGPD.',
+      style: 'privacy', alignment: 'center', margin: [0, 18, 0, 0]
+    });
+  } else {
+    conteudo = conteudo.concat([
       { text: 'TERMO DE RESPONSABILIDADE', style: 'header', alignment: 'center', margin: [0, 30, 0, 20], pageBreak: 'before' },
       { text: 'Cadastro nº ' + ticketExibicao, style: 'value', margin: [0, 0, 0, 15] },
       { text: 'Eu, ' + (dados.nome || 'Não informado') + ', CPF ' + (dados.cpf || 'Não informado') + ', residente na ' + (dados.endereco || 'Não informado') + ', nº ' + (dados.numero || 'S/N') + ', bairro ' + (dados.bairro || 'Não informado') + ', ' + (dados.cidade || '') + '/' + (dados.estado || '') + ', CEP ' + (dados.cep || 'Não informado') + ', telefone ' + (dados.contato || 'Não informado') + '.', style: 'value', margin: [0, 0, 0, 15] },
@@ -307,7 +330,39 @@ async function gerarComprovante() {
         layout: 'noBorders',
         margin: [0, 0, 0, 20]
       }
-    ],
+    ]);
+  }
+
+  var docDefinition = {
+    pageSize: 'A4',
+    pageOrientation: 'portrait',
+    pageMargins: [40, 80, 40, 50],
+    info: {
+      title: 'Comprovante de Inscricao - Castracao' + (isAdmin ? ' (admin)' : ''),
+      author: 'ONG Amor Animal Marilia'
+    },
+    header: {
+      margin: [20, 10, 20, 0],
+      table: {
+        widths: [70, '*', 140],
+        body: [[
+          { image: logoBase64 || '', width: 60, alignment: 'center', margin: [0, 2, 0, 2] },
+          { stack: [
+            { text: 'ONG Amor Animal Marilia', style: 'headerTitle', alignment: 'center' },
+            { text: 'Comprovante de Inscrição - Castração', style: 'headerSubtitle', alignment: 'center' },
+            { text: 'Emitido em: ' + emitDate + ' às ' + emitTime, style: 'headerDate', alignment: 'center' }
+          ], margin: [0, 5, 0, 0] },
+          { text: 'Rua Pascoal Eugenio Brasini, 701\nJd. Eldorado\nMarília - SP\nhttps://amoranimal.ong.br', style: 'addressHeader', alignment: 'right', margin: [0, 5, 5, 0] }
+        ]]
+      },
+      layout: {
+        hLineWidth: function() { return 0.5; },
+        vLineWidth: function() { return 0.5; },
+        hLineColor: function() { return '#cccccc'; },
+        vLineColor: function() { return '#cccccc'; }
+      }
+    },
+    content: conteudo,
     styles: {
       headerTitle: { fontSize: 14, bold: true, color: '#0066CC' },
       headerSubtitle: { fontSize: 11, color: '#333333' },
@@ -320,11 +375,13 @@ async function gerarComprovante() {
       tableHeader: { fontSize: 8, bold: true, color: '#ffffff', fillColor: '#0066CC' },
       tableCell: { fontSize: 8, color: '#333333' },
       footer: { fontSize: 9, italics: true, color: '#666666' },
-      header: { fontSize: 16, bold: true, color: '#0066CC' }
+      header: { fontSize: 16, bold: true, color: '#0066CC' },
+      privacy: { fontSize: 8, italics: true, color: '#666666' }
     }
   };
 
-  pdfMake.createPdf(docDefinition).download('comprovante_castracao_' + ticketExibicao + '.pdf');
+  var sufixo = String(ticketExibicao).replace(/[^a-z0-9_-]+/gi, '_');
+  pdfMake.createPdf(docDefinition).download('comprovante_castracao_' + sufixo + (isAdmin ? '_admin' : '_publico') + '.pdf');
 }
 </script>
 <script src="../components/footer.js"></script>

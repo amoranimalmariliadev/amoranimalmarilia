@@ -108,20 +108,22 @@ function renderEvents(events) {
   events.slice().sort(function (a, b) { return criadoEm(b) - criadoEm(a); }).forEach(function (ev) {
     var card = document.createElement('div');
     card.className = 'event-card-hover';
-    var instaUrl = ev.link || ev.url_instagram || INSTAGRAM_URL;
+    var instaUrl = window.Safe
+      ? (window.Safe.safeUrl(ev.link || ev.url_instagram || '') || INSTAGRAM_URL)
+      : (ev.link || ev.url_instagram || INSTAGRAM_URL);
     card.innerHTML =
-      '<button class="btn-delete-evento admin-only" data-id="' + ev.id + '" title="Excluir evento"><i class="bi bi-x-lg"></i></button>' +
+      '<button class="btn-delete-evento admin-only" data-id="' + esc(ev.id) + '" title="Excluir evento"><i class="bi bi-x-lg"></i></button>' +
       '<div class="event-info">' +
         '<h3 class="event-titulo" style="margin-bottom:10px;">' + esc(ev.titulo) + '</h3>' +
         '<div class="event-meta">' +
-          '<span><i class="bi bi-calendar-event"></i> ' + fmtDate(ev.data_evento) + '</span>' +
+          '<span><i class="bi bi-calendar-event"></i> ' + esc(fmtDate(ev.data_evento)) + '</span>' +
           '<span><i class="bi bi-geo-alt"></i> ' + esc(ev.local || ev.endereco || '') + '</span>' +
         '</div>' +
         '<p class="event-descricao">' + esc(ev.descricao) + '</p>' +
-        '<a class="btn-evento-insta" href="' + instaUrl + '" target="_blank" rel="noopener noreferrer" title="Ver no Instagram"><i class="bi bi-instagram"></i> Ver no Instagram</a>' +
+        '<a class="btn-evento-insta" href="' + esc(instaUrl) + '" target="_blank" rel="noopener noreferrer" title="Ver no Instagram"><i class="bi bi-instagram"></i> Ver no Instagram</a>' +
       '</div>' +
       '<div class="event-fotos-area" style="display:flex;align-items:center;justify-content:center;background:var(--bg-alt);color:#94a3b8;font-size:3rem;overflow:hidden;">' +
-        (ev.fotos || ev.arquivo ? '<img loading="lazy" decoding="async" src="' + imgUrl(ev.fotos || ev.arquivo, 'eventos') + '" alt="' + esc(ev.titulo) + '">' : '<i class="bi bi-calendar-event"></i>') +
+        (ev.fotos || ev.arquivo ? '<img loading="lazy" decoding="async" src="' + esc(imgUrl(ev.fotos || ev.arquivo, 'eventos')) + '" alt="' + esc(ev.titulo) + '">' : '<i class="bi bi-calendar-event"></i>') +
       '</div>';
     container.appendChild(card);
   });
@@ -167,6 +169,14 @@ function renderCastracoes(castracoes) {
   tbody.innerHTML = '';
   var secCastracao = document.getElementById('section-castracao');
   if (secCastracao) secCastracao.style.display = 'block';
+  var safe = window.Safe || {};
+  var isAdmin = safe.isAdmin ? safe.isAdmin() : document.body.classList.contains('admin-mode');
+  function masked(value, fn) {
+    if (isAdmin) return value || '';
+    if (safe[fn]) return safe[fn](value || '');
+    // Falha fechada: se security.js não carregar, não expõe o dado bruto.
+    return value ? '***' : '';
+  }
   var colCount = (tab === 'clinica') ? 5 : 6;
   if (!castracoes.length) {
     tbody.innerHTML = '<tr><td colspan="' + colCount + '" class="text-center text-muted">' +
@@ -181,7 +191,7 @@ function renderCastracoes(castracoes) {
     if (isAtendido) { tr.className = 'status-atendido'; tr.style.display = window.showAtendidos ? 'table-row' : 'none'; }
     tr.setAttribute('data-ticket', ticketNum);
     tr.setAttribute('data-pet', c.pet_nome || '');
-    tr.setAttribute('data-responsavel', c.tutor_nome || '');
+    tr.setAttribute('data-responsavel', masked(c.tutor_nome, 'maskName'));
     tr.setAttribute('data-especie', c.especie || '');
     tr.setAttribute('data-sexo', c.sexo || '');
     tr.setAttribute('data-porte', c.porte || '');
@@ -189,16 +199,16 @@ function renderCastracoes(castracoes) {
     tr.setAttribute('data-clinica', c.clinica || '');
     tr.setAttribute('data-data', fmtDate(c.data));
     tr.setAttribute('data-status', c.status || 'Pendente');
-    tr.setAttribute('data-contato', c.contato || '');
+    tr.setAttribute('data-contato', masked(c.contato, 'maskPhone'));
     tr.setAttribute('data-tipo', c.tipo || '');
     tr.setAttribute('data-dia', c.agenda || '');
-    tr.setAttribute('data-cpf', c.cpf || '');
-    tr.setAttribute('data-endereco', c.endereco || '');
-    tr.setAttribute('data-numero', c.numero || '');
-    tr.setAttribute('data-bairro', c.bairro || '');
-    tr.setAttribute('data-cidade', c.cidade || '');
-    tr.setAttribute('data-estado', c.estado || '');
-    tr.setAttribute('data-cep', c.cep || '');
+    tr.setAttribute('data-cpf', masked(c.cpf, 'maskCpf'));
+    tr.setAttribute('data-endereco', masked(c.endereco, 'maskAddress'));
+    tr.setAttribute('data-numero', masked(c.numero, 'maskGeneric'));
+    tr.setAttribute('data-bairro', masked(c.bairro, 'maskGeneric'));
+    tr.setAttribute('data-cidade', masked(c.cidade, 'maskGeneric'));
+    tr.setAttribute('data-estado', masked(c.estado, 'maskGeneric'));
+    tr.setAttribute('data-cep', masked(c.cep, 'maskCep'));
     // Ticket sempre sem link (a a\u00e7\u00e3o de atender fica na coluna A\u00e7\u00f5es da aba Cl\u00ednica)
     var ticketHtml = '<strong>' + esc(ticketNum) + '</strong>';
     var tipoLabel = '';
@@ -214,20 +224,23 @@ function renderCastracoes(castracoes) {
       // Aba Cl\u00ednica: apenas o bot\u00e3o Atender (altera Pendente -> Atendido)
       actionsHtml = isAtendido
         ? '<span class="btn-status-atendido"><i class="bi bi-check-circle-fill"></i> Atendido</span>'
-        : '<button class="btn-atender" data-id="' + c.id + '" onclick="atenderTicket(this)"><i class="bi bi-check2"></i> Atender</button>';
+        : '<button class="btn-atender" data-id="' + esc(c.id) + '" onclick="atenderTicket(this)"><i class="bi bi-check2"></i> Atender</button>';
     } else if (tab === 'admin') {
       // Aba Administrador (exige login): apenas excluir linha
-      actionsHtml = '<button class="btn-excluir-castracao admin-only" onclick="excluirCastracao(this)" data-id="' + c.id + '" title="Excluir"><i class="bi bi-trash"></i> Excluir</button>';
+      actionsHtml = '<button class="btn-excluir-castracao admin-only" onclick="excluirCastracao(this)" data-id="' + esc(c.id) + '" title="Excluir"><i class="bi bi-trash"></i> Excluir</button>';
     } else {
       // Aba P\u00fablico: download do comprovante em PDF
       actionsHtml = '<button class="btn-comprovante" onclick="gerarComprovante(this)"><i class="bi bi-file-earmark-text"></i> Comprovante</button>';
     }
 
+    var responsavelExibicao = isAdmin
+      ? (c.tutor_nome || '')
+      : (safe.maskName ? safe.maskName(c.tutor_nome || '') : (c.tutor_nome ? '***' : ''));
     var cells =
-      '<td data-label="Data">' + fmtDate(c.data) + '</td>' +
+      '<td data-label="Data">' + esc(fmtDate(c.data)) + '</td>' +
       '<td data-label="Ticket">' + ticketHtml + (tipoLabel ? '<br>' + tipoLabel : '') + '</td>' +
       '<td data-label="Pet">' + esc(c.pet_nome) + '</td>' +
-      '<td data-label="Respons\u00e1vel">' + esc(c.tutor_nome) + '</td>';
+      '<td data-label="Respons\u00e1vel">' + esc(responsavelExibicao) + '</td>';
     if (tab !== 'clinica') cells += '<td data-label="Status">' + statusHtml + '</td>';
     cells += '<td data-label="A\u00e7\u00f5es">' + actionsHtml + '</td>';
     tr.innerHTML = cells;
@@ -335,8 +348,8 @@ function renderMutiroes(eventos, inscricoes) {
     d.className = 'mutirao-card';
     d.innerHTML =
       '<div class="mutirao-card-header">' +
-        '<div class="mutirao-data"><i class="bi bi-calendar-event"></i> ' + dataBR + '</div>' +
-        (diaSem ? '<div class="mutirao-dia-semana">' + diaSem + '</div>' : '') +
+        '<div class="mutirao-data"><i class="bi bi-calendar-event"></i> ' + esc(dataBR) + '</div>' +
+        (diaSem ? '<div class="mutirao-dia-semana">' + esc(diaSem) + '</div>' : '') +
         diasHtml +
       '</div>' +
       '<div class="mutirao-card-body">' +
@@ -348,7 +361,7 @@ function renderMutiroes(eventos, inscricoes) {
             : restantes + ' vaga' + (restantes === 1 ? '' : 's') + ' restante' + (restantes === 1 ? '' : 's')) +
           '</div>' +
         (limiteBR
-          ? '<div class="mutirao-meta"><i class="bi bi-clock"></i> Inscri\u00e7\u00f5es at\u00e9: <strong>' + limiteBR + '</strong></div>'
+          ? '<div class="mutirao-meta"><i class="bi bi-clock"></i> Inscri\u00e7\u00f5es at\u00e9: <strong>' + esc(limiteBR) + '</strong></div>'
           : '<div class="mutirao-meta"><i class="bi bi-info-circle"></i> Aguardando confirma\u00e7\u00e3o</div>') +
         '<div class="mutirao-card-badges">' + (esgotado ? '<span class="badge badge-danger"><i class="bi bi-x-circle-fill me-1"></i>Esgotado</span>' : '') + badgeHtml + '</div>' +
         '<div class="mutirao-vagas">' +
@@ -412,8 +425,8 @@ function renderAnimais(animais) {
     d.setAttribute('onclick', 'abrirTermo(this)');
     d.innerHTML =
       '<div class="carousel-img-wrap" style="position:relative;width:100%;height:220px;overflow:hidden;">' +
-        '<button class="btn-delete-pet admin-only" data-id="' + pet.id + '" title="Excluir pet"><i class="bi bi-x-lg"></i></button>' +
-        '<img loading="lazy" decoding="async" src="' + imgUrl(pet.foto_url || pet.arquivo, 'adocao') + '" alt="' + esc(nm) + '" style="width:100%;height:100%;object-fit:cover;">' +
+        '<button class="btn-delete-pet admin-only" data-id="' + esc(pet.id) + '" title="Excluir pet"><i class="bi bi-x-lg"></i></button>' +
+        '<img loading="lazy" decoding="async" src="' + esc(imgUrl(pet.foto_url || pet.arquivo, 'adocao')) + '" alt="' + esc(nm) + '" style="width:100%;height:100%;object-fit:cover;">' +
         '<span class="carousel-badge badge badge-success" style="position:absolute;top:10px;left:10px;border-radius:20px;">' + esc(pet.status || 'Dispon\u00edvel') + '</span>' +
       '</div>' +
       '<div class="carousel-info" style="padding:1rem;">' +
@@ -474,9 +487,9 @@ function renderVoluntarios(voluntarios) {
     card.style.cssText = 'flex:0 0 280px;width:280px;';
     var inicial = (v.nome || '?').charAt(0).toUpperCase();
     card.innerHTML =
-      '<button class="btn-delete-voluntario admin-only" data-id="' + v.id + '" title="Excluir volunt\u00e1rio"><i class="bi bi-x-lg"></i></button>' +
+      '<button class="btn-delete-voluntario admin-only" data-id="' + esc(v.id) + '" title="Excluir volunt\u00e1rio"><i class="bi bi-x-lg"></i></button>' +
       '<div style="padding:1.25rem;text-align:center;">' +
-        '<div style="width:60px;height:60px;border-radius:50%;background:' + cores[i % cores.length] + ';color:white;display:flex;align-items:center;justify-content:center;font-size:1.5rem;font-weight:bold;margin:0 auto 10px;">' + inicial + '</div>' +
+        '<div style="width:60px;height:60px;border-radius:50%;background:' + cores[i % cores.length] + ';color:white;display:flex;align-items:center;justify-content:center;font-size:1.5rem;font-weight:bold;margin:0 auto 10px;">' + esc(inicial) + '</div>' +
         '<div style="font-weight:bold;">' + esc(v.nome) + '</div>' +
         '<div style="font-size:0.85rem;color:var(--muted-color);">' + esc(v.localidade || v.habilidade || '') + '</div>' +
         '<div style="font-size:0.8rem;font-style:italic;margin-top:8px;">"' + esc(v.mensagem) + '"</div>' +
@@ -533,12 +546,12 @@ function renderProcuraSe(animais) {
     card.innerHTML =
       '<div class="procura-card-foto">' +
         (p.foto_url || p.arquivo
-          ? '<img loading="lazy" decoding="async" src="' + imgUrl(p.foto_url || p.arquivo, 'procura_se') + '" alt="' + esc(p.pet_nome || '') + '">'
+          ? '<img loading="lazy" decoding="async" src="' + esc(imgUrl(p.foto_url || p.arquivo, 'procura_se')) + '" alt="' + esc(p.pet_nome || '') + '">'
           : '<i class="bi bi-question-circle"></i>') +
       '</div>' +
       '<div class="procura-card-body">' +
         '<div class="procura-card-nome">' + esc(p.pet_nome) + '</div>' +
-        (meta ? '<div class="procura-card-meta">' + meta + '</div>' : '') +
+        (meta ? '<div class="procura-card-meta">' + esc(meta) + '</div>' : '') +
         (p.local_desaparecimento ? '<div class="procura-card-meta"><i class="bi bi-geo-alt"></i> ' + esc(p.local_desaparecimento) + '</div>' : '') +
         (p.data_desaparecimento ? '<div class="procura-card-meta"><i class="bi bi-calendar-event"></i> ' + esc(p.data_desaparecimento) + '</div>' : '') +
         (p.pet_caracteristicas ? '<div class="procura-card-desc">' + esc(p.pet_caracteristicas) + '</div>' : '') +
@@ -550,8 +563,14 @@ function renderProcuraSe(animais) {
 
 function imgUrl(f, pasta) {
   if (!f) return '/static/css/imagem/1.jpg';
-  if (f.indexOf('://') !== -1 || f.indexOf('data:') === 0) return f;
-  return BASE + '/uploads/' + pasta + '/' + f;
+  var raw = String(f);
+  if (raw.indexOf('data:') === 0) {
+    return window.Safe ? window.Safe.safeUrl(raw, { allowDataImage: true }) : '';
+  }
+  if (raw.indexOf('://') !== -1 || raw.indexOf('//') === 0) {
+    return window.Safe ? window.Safe.safeUrl(raw) : raw;
+  }
+  return BASE + '/uploads/' + pasta + '/' + raw.split('/').map(encodeURIComponent).join('/');
 }
 
 function fmtDate(d) {
@@ -567,8 +586,12 @@ function fmtDate(d) {
 }
 
 function esc(s) {
-  if (!s) return '';
-  var e = document.createElement('div');
-  e.appendChild(document.createTextNode(s));
-  return e.innerHTML;
+  if (s === null || s === undefined) return '';
+  if (window.Safe) return window.Safe.escapeHtml(s);
+  return String(s)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
 }

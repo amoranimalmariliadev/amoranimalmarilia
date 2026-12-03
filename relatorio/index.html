@@ -8,6 +8,7 @@
   <link rel="stylesheet" href="../static/css/default.css">
   <link rel="stylesheet" href="../static/css/relatorio.css">
   <link rel="stylesheet" href="../../static/css/icons/bootstrap-icons.min.css">
+  <script src="../static/js/security.js"></script>
   <script src="../static/js/api.js"></script>
     <style>
     .page-header {
@@ -237,6 +238,11 @@
     };
 
     const TABLE_COLUMNS_HIDE = ['id', 'senha', 'updated_at', 'created_at'];
+    const esc = window.Safe ? window.Safe.escapeHtml : function (v) {
+      return String(v === null || v === undefined ? '' : v)
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    };
 
     function fmtDataBR(val) {
       if (!val || typeof val !== 'string') return val;
@@ -284,8 +290,8 @@
             <div class="data-table-error">
               <i class="bi bi-exclamation-triangle"></i>
               <h4>Erro ao carregar dados</h4>
-              <p>${err.message}</p>
-              <p class="text-muted small">Verifique se a API está rodando em ${API_BASE}</p>
+              <p>${esc(err.message)}</p>
+              <p class="text-muted small">Verifique se a API está rodando em ${esc(API_BASE)}</p>
             </div>
           `;
         });
@@ -319,7 +325,7 @@
       let html = '<div class="table-wrapper"><table class="table-modern"><thead><tr>';
       columns.forEach(col => {
         const label = col.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
-        html += `<th>${label}</th>`;
+        html += `<th>${esc(label)}</th>`;
       });
       html += '<th style="text-align:center;min-width:80px">Ações</th>';
       html += '</tr></thead><tbody>';
@@ -332,17 +338,21 @@
           val = fmtDataBR(val);
           if (typeof val === 'string' && val.length > 120) val = val.substring(0, 120) + '...';
           if ((col === 'foto_url' || col === 'arquivo') && val && val !== '-') {
-            val = `<a href="${val}" target="_blank" class="text-decoration-none"><i class="bi bi-image"></i> Foto</a>`;
-          }
-          if (col === 'status') {
+            const href = window.Safe ? window.Safe.safeUrl(val) : val;
+            val = href
+              ? `<a href="${esc(href)}" target="_blank" rel="noopener noreferrer" class="text-decoration-none"><i class="bi bi-image"></i> Foto</a>`
+              : '-';
+          } else if (col === 'status') {
             const statusClass = val === 'disponivel' || val === 'ativo' || val === 'agendado' ? 'text-success' : 'text-warning';
-            val = `<span class="${statusClass} fw-bold">${val}</span>`;
+            val = `<span class="${statusClass} fw-bold">${esc(val)}</span>`;
+          } else {
+            val = esc(val);
           }
           html += `<td>${val}</td>`;
         });
         if (row.id) {
           html += `<td style="text-align:center">
-            <button class="btn-action btn-delete" title="Excluir" onclick="excluirRegistro('${tabela}', ${row.id})">
+            <button class="btn-action btn-delete" title="Excluir" data-delete-table="${esc(tabela)}" data-delete-id="${esc(row.id)}">
               <i class="bi bi-trash"></i>
             </button>
           </td>`;
@@ -354,12 +364,17 @@
 
       html += '</tbody></table></div>';
       container.innerHTML = html;
+      container.querySelectorAll('[data-delete-table]').forEach(btn => {
+        btn.addEventListener('click', function () {
+          excluirRegistro(btn.dataset.deleteTable, btn.dataset.deleteId);
+        });
+      });
       document.getElementById('exportSection').style.display = 'flex';
     }
 
     function excluirRegistro(tabela, id) {
       if (!confirm(`Tem certeza que deseja excluir o registro #${id} da tabela "${TABLE_LABELS[tabela] || tabela}"?`)) return;
-      apiFetch(`/${tabela}/${id}`, { method: 'DELETE' })
+      apiFetch(`/${encodeURIComponent(tabela)}/${encodeURIComponent(id)}`, { method: 'DELETE' })
         .then(r => {
           if (!r.ok) throw new Error('Erro ao excluir');
           return r.json();
@@ -500,7 +515,8 @@
     }
 
     document.addEventListener('DOMContentLoaded', function() {
-      if (!localStorage.getItem('amoranimal_token')) {
+      var autenticado = window.Safe ? window.Safe.isAdmin() : !!localStorage.getItem('amoranimal_token');
+      if (!autenticado) {
         document.querySelector('.relatorio-container').innerHTML =
           '<div class="page-header"><div><h1><i class="bi bi-exclamation-triangle me-2"></i>Acesso Restrito</h1><div class="subtitle">Faça login como administrador para acessar esta página.</div></div></div>';
         return;

@@ -5,11 +5,11 @@ services:
     restart: unless-stopped
     environment:
       POSTGRES_USER: ${DB_USER:-postgres}
-      POSTGRES_PASSWORD: ${DB_PASS:-postgres}
+      POSTGRES_PASSWORD: ${DB_PASS:?Defina DB_PASS no arquivo .env antes de subir os containers}
       POSTGRES_DB: ${DB_NAME:-{{DB_NAME}}}
       ADMIN_EMAIL: ${ADMIN_EMAIL:-{{ADMIN_EMAIL}}}
       ADMIN_NOME: ${ADMIN_NOME:-admin}
-      ADMIN_PASS: ${ADMIN_PASS:-@admin}
+      ADMIN_PASS: ${ADMIN_PASS:?Defina ADMIN_PASS no arquivo .env antes de subir os containers}
     volumes:
       - ${DATA_DIR}/pgdata:/var/lib/postgresql/data
       - ./db/init/01-schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
@@ -35,7 +35,7 @@ services:
       DB_PORT: 5432
       DB_NAME: ${DB_NAME:-{{DB_NAME}}}
       DB_USER: ${DB_USER:-postgres}
-      DB_PASS: ${DB_PASS:-postgres}
+      DB_PASS: ${DB_PASS:?Defina DB_PASS no arquivo .env antes de subir os containers}
       API_TOKEN: ${API_TOKEN}
       # IG_* vêm do arquivo `.env` na PASTA do docker-compose (não do arquivo
       # `env` do servidor). Depois de editar o .env, recrie o container com

@@ -8,6 +8,7 @@
   <link rel="stylesheet" href="../static/css/default.css">
   <link rel="stylesheet" href="../static/css/relatorio.css">
   <link rel="stylesheet" href="../../static/css/icons/bootstrap-icons.min.css">
+  <script src="../static/js/security.js"></script>
   <script src="../static/js/api.js"></script>
     <style>
     .filters-bar {
@@ -273,6 +274,15 @@
 
   <script>
     const API_BASE = window.API_BASE;
+    const esc = window.Safe ? window.Safe.escapeHtml : function (v) {
+      return String(v === null || v === undefined ? '' : v)
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    };
+    const safeDecode = window.Safe ? window.Safe.safeDecodeURIComponent : function (v) {
+      try { return decodeURIComponent(String(v == null ? '' : v)); }
+      catch (e) { return String(v == null ? '' : v); }
+    };
 
     let currentData = [];
     let selectedIds = new Set();
@@ -359,8 +369,8 @@
             <div class="data-table-error">
               <i class="bi bi-exclamation-triangle"></i>
               <h4>Erro ao carregar dados</h4>
-              <p>${err.message}</p>
-              <p class="text-muted small">Verifique se a API está rodando em ${API_BASE}</p>
+              <p>${esc(err.message)}</p>
+              <p class="text-muted small">Verifique se a API está rodando em ${esc(API_BASE)}</p>
             </div>
           `;
         });
@@ -416,30 +426,33 @@
       html += '</tr></thead><tbody>';
 
       data.forEach(function(row) {
-        var statusClass = 'badge-' + ((row.status || '').toLowerCase() || 'agendado');
+        var statusClass = 'badge-' + ((row.status || '').toLowerCase().replace(/[^a-z0-9_-]/g, '') || 'agendado');
 
-        html += '<tr id="row-' + row.id + '">';
-        html += '<td class="checkbox-col"><input type="checkbox" value="' + row.id + '" onchange="onCheckChange(event)"></td>';
-        html += '<td><strong>' + (row.ticket || '-') + '</strong></td>';
+        html += '<tr id="row-' + esc(row.id) + '">';
+        html += '<td class="checkbox-col"><input type="checkbox" value="' + esc(row.id) + '" onchange="onCheckChange(event)"></td>';
+        html += '<td><strong>' + esc(row.ticket || '-') + '</strong></td>';
         var especieClass = (row.pet_especie || '').toLowerCase() === 'gato' ? 'badge-gato' : 'badge-cachorro';
-        html += '<td>' + (row.tutor_nome || row.nome || '-') + '</td>';
-        html += '<td><strong>' + (row.pet_nome || '-') + '</strong></td>';
-        html += '<td><span class="badge-especie ' + especieClass + '">' + (row.pet_especie || '-') + '</span></td>';
-        html += '<td>' + (row.pet_sexo || '-') + '</td>';
-        html += '<td>' + (row.pet_periodo || '-') + '</td>';
-        html += '<td>' + (row.pet_idade || '-') + '</td>';
-        html += '<td>' + (row.clinica || '-') + '</td>';
-        html += '<td>' + fmtDataBR(row.agenda || row.data_agendamento || '-') + '</td>';
-        html += '<td><span style="text-transform:capitalize;">' + ((row.tipo || '').replace(/_/g, ' ') || '-') + '</span></td>';
-        html += '<td><span class="badge-status ' + statusClass + '">' + (row.status || '-') + '</span></td>';
+        html += '<td>' + esc(row.tutor_nome || row.nome || '-') + '</td>';
+        html += '<td><strong>' + esc(row.pet_nome || '-') + '</strong></td>';
+        html += '<td><span class="badge-especie ' + especieClass + '">' + esc(row.pet_especie || '-') + '</span></td>';
+        html += '<td>' + esc(row.pet_sexo || '-') + '</td>';
+        html += '<td>' + esc(row.pet_periodo || '-') + '</td>';
+        html += '<td>' + esc(row.pet_idade || '-') + '</td>';
+        html += '<td>' + esc(row.clinica || '-') + '</td>';
+        html += '<td>' + esc(fmtDataBR(row.agenda || row.data_agendamento || '-')) + '</td>';
+        html += '<td><span style="text-transform:capitalize;">' + esc((row.tipo || '').replace(/_/g, ' ') || '-') + '</span></td>';
+        html += '<td><span class="badge-status ' + statusClass + '">' + esc(row.status || '-') + '</span></td>';
         html += '<td class="actions-col">';
-        html += '<button class="btn-action btn-delete" title="Excluir" onclick="excluirRegistro(' + row.id + ')"><i class="bi bi-trash"></i></button>';
+        html += '<button class="btn-action btn-delete" title="Excluir" data-delete-id="' + esc(row.id) + '"><i class="bi bi-trash"></i></button>';
         html += '</td>';
         html += '</tr>';
       });
 
       html += '</tbody></table></div>';
       container.innerHTML = html;
+      container.querySelectorAll('[data-delete-id]').forEach(function(btn) {
+        btn.addEventListener('click', function () { excluirRegistro(btn.dataset.deleteId, btn); });
+      });
       document.getElementById('exportSection').style.display = 'flex';
     }
 
@@ -464,12 +477,12 @@
       return 'castracao';
     }
 
-    function excluirRegistro(id) {
+    function excluirRegistro(id, btnParam) {
       if (!confirm('Tem certeza que deseja excluir a inscrição #' + id + '?')) return;
-      var btn = event && event.target ? event.target.closest('button') : null;
+      var btn = btnParam || (typeof event !== 'undefined' && event && event.target ? event.target.closest('button') : null);
       if (btn) { btn.disabled = true; btn.innerHTML = '<i class="bi bi-hourglass"></i>'; }
 
-      apiFetch('/' + tabelaAtual() + '/' + id, { method: 'DELETE' })
+      apiFetch('/' + tabelaAtual() + '/' + encodeURIComponent(id), { method: 'DELETE' })
         .then(function(r) {
           if (!r.ok) throw new Error('Erro ao excluir');
           return r.json();
@@ -495,7 +508,7 @@
       var promises = [];
       selectedIds.forEach(function(id) {
         promises.push(
-          apiFetch('/' + table + '/' + id, { method: 'DELETE' })
+          apiFetch('/' + table + '/' + encodeURIComponent(id), { method: 'DELETE' })
             .then(function(r) {
               if (!r.ok) throw new Error('Erro ao excluir #' + id);
               return r.json();
@@ -569,7 +582,7 @@
         if (p.get('data')) ev = { data: p.get('data'), local: p.get('local') };
       }
       var sufixo = '';
-      if (ev) sufixo = ' - ' + decodeURIComponent(ev.local) + ' (' + ev.data + ')';
+      if (ev) sufixo = ' - ' + safeDecode(ev.local) + ' (' + ev.data + ')';
 
       var now = new Date();
       var emitDate = now.toLocaleDateString('pt-BR');
@@ -683,8 +696,8 @@
     }
 
     document.addEventListener('DOMContentLoaded', function() {
-      var token = localStorage.getItem('amoranimal_token');
-      if (!token) {
+      var autenticado = window.Safe ? window.Safe.isAdmin() : !!localStorage.getItem('amoranimal_token');
+      if (!autenticado) {
         document.querySelector('.relatorio-container').innerHTML =
           '<div class="page-header"><div><h1><i class="bi bi-exclamation-triangle me-2"></i>Acesso Restrito</h1><div class="subtitle">Faça login como administrador para acessar esta página.</div></div></div>';
         return;
@@ -705,8 +718,10 @@
         document.getElementById('filter-tipo').value = 'mutirao';
 
         if (ev.local) {
-          document.querySelector('.section-title').innerHTML =
-            '<i class="bi bi-table me-2"></i>Inscrições — ' + decodeURIComponent(ev.local) + ' (' + ev.data + ')';
+          var titulo = document.querySelector('.section-title');
+          if (titulo) {
+            titulo.innerHTML = '<i class="bi bi-table me-2"></i>Inscrições — ' + esc(safeDecode(ev.local)) + ' (' + esc(ev.data) + ')';
+          }
         }
 
         carregarDados();

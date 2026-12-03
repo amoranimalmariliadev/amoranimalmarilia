@@ -11,6 +11,7 @@
 <body>
 
 <script>var ROOT='..';</script>
+<script src="../static/js/security.js"></script>
 <script src="../components/header.js"></script>
 <script src="../static/js/api.js"></script>
 
@@ -76,31 +77,40 @@ function carregarProcuraSe() {
         var p = data[i];
         var dataStr = p.origem ? formatDate(p.origem) : '-';
         var fotoUrl = p.foto_url || p.arquivo;
-        var fotoHtml = fotoUrl
-          ? '<img loading="lazy" decoding="async" src="' + fotoUrl + '" width="80" height="80" style="object-fit:cover" class="img-thumbnail p-1 rounded" alt="Foto">'
+        var fotoSegura = window.Safe ? window.Safe.safeUrl(fotoUrl) : fotoUrl;
+        var fotoHtml = fotoSegura
+          ? '<img loading="lazy" decoding="async" src="' + escapeHtml(fotoSegura) + '" width="80" height="80" style="object-fit:cover" class="img-thumbnail p-1 rounded" alt="Foto">'
           : '<div style="width:80px;height:80px;background:#e2e8f0;display:flex;align-items:center;justify-content:center;border-radius:4px;font-size:1.5rem"><i class="bi bi-question-circle"></i></div>';
+        var adminAtivo = window.Safe ? window.Safe.isAdmin() : !!localStorage.getItem('amoranimal_token');
         html +=
           '<tr>' +
-          '  <td data-label="Data">' + dataStr + '</td>' +
+          '  <td data-label="Data">' + escapeHtml(dataStr) + '</td>' +
           '  <td data-label="Foto">' + fotoHtml + '</td>' +
           '  <td data-label="Nome Pet" style="font-weight:600">' + escapeHtml(p.pet_nome || '-') + '</td>' +
           '  <td data-label="Idade">' + escapeHtml(p.pet_idade || '-') + '</td>' +
           '  <td data-label="Esp\u00e9cie">' + escapeHtml(p.pet_especie || '-') + '</td>' +
           '  <td data-label="Porte">' + escapeHtml(p.pet_porte || '-') + '</td>' +
           '  <td data-label="Caracter\u00edsticas">' + escapeHtml(p.pet_caracteristicas || '-') + '</td>' +
-          '  <td data-label="" style="text-align:center"><button class="btn btn-sm btn-outline-danger" onclick="deleteProcuraSe(' + p.id + ',\'' + escapeForAttr(p.pet_nome) + '\')" title="Excluir"><i class="bi bi-trash"></i></button></td>' +
+          '  <td data-label="" style="text-align:center">' +
+            (adminAtivo ? '<button type="button" class="btn btn-sm btn-outline-danger btn-delete-procura" data-procura-id="' + escapeHtml(p.id) + '" title="Excluir"><i class="bi bi-trash"></i></button>' : '') +
+          '</td>' +
           '</tr>';
       }
       tbody.innerHTML = html;
+      tbody.querySelectorAll('.btn-delete-procura').forEach(function(btn) {
+        btn.addEventListener('click', function() {
+          deleteProcuraSe(btn.dataset.procuraId);
+        });
+      });
     })
     .catch(function() {
       tbody.innerHTML = '<tr><td colspan="8" class="text-center text-muted py-4">Erro ao carregar dados.</td></tr>';
     });
 }
 
-function deleteProcuraSe(id, nome) {
-  if (!confirm('Tem certeza que deseja excluir o registro de "' + nome + '"?\n\nEsta ação não poderá ser desfeita.')) return;
-  apiFetch('/procura_se/' + id, { method: 'DELETE' })
+function deleteProcuraSe(id) {
+  if (!confirm('Tem certeza que deseja excluir este registro?\n\nEsta ação não poderá ser desfeita.')) return;
+  apiFetch('/procura_se/' + encodeURIComponent(id), { method: 'DELETE' })
     .then(function(r) {
       if (!r.ok) throw new Error('Erro ao excluir');
       carregarProcuraSe();
@@ -117,13 +127,10 @@ function formatDate(dateStr) {
 }
 
 function escapeHtml(str) {
+  if (window.Safe) return window.Safe.escapeHtml(str);
   var div = document.createElement('div');
   div.appendChild(document.createTextNode(str));
-  return div.innerHTML;
-}
-
-function escapeForAttr(str) {
-  return (str || '').replace(/'/g, "\\'").replace(/"/g, '&quot;');
+  return div.innerHTML.replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 }
 
 carregarProcuraSe();

@@ -19,6 +19,7 @@
   <link rel="apple-touch-icon" sizes="180x180" href="static/css/favicon/apple-touch-icon.png">
   <meta name="description" content="ONG Amor Animal Marília: resgate, castração e adoção responsável de animais. Adote, doe ou seja voluntário!">
   <!-- pdfmake carregado sob demanda para gerar comprovante -->
+  <script src="static/js/security.js"></script>
   <script src="static/js/api.js"></script>
 
   <style>
@@ -851,10 +852,12 @@ async function gerarComprovante(btn) {
   var pdfMake = window.pdfMake;
   var row = btn.closest('tr');
   var d = row.dataset;
+  var safe = window.Safe || {};
+  var isAdmin = safe.isAdmin ? safe.isAdmin() : document.body.classList.contains('admin-mode');
   var emitDate = new Date().toLocaleDateString('pt-BR');
   var emitTime = new Date().toLocaleTimeString('pt-BR');
 
-  var ticketExibicao = d.ticket;
+  var ticketExibicao = d.ticket || '-';
 
   var logoBase64 = '';
   try {
@@ -869,87 +872,84 @@ async function gerarComprovante(btn) {
     logoBase64 = '';
   }
 
-  var docDefinition = {
-    pageSize: 'A4',
-    pageOrientation: 'portrait',
-    pageMargins: [40, 80, 40, 50],
-    info: {
-      title: 'Comprovante de Inscricao - Castracao',
-      author: 'ONG Amor Animal Marilia'
+  var endereco = [d.endereco, d.numero ? 'nº ' + d.numero : '', d.bairro, d.cidade, d.estado, d.cep ? 'CEP ' + d.cep : '']
+    .filter(Boolean).join(', ') || '-';
+
+  var responsavelBody = [
+    [{ text: 'Nome:', style: 'label' }, { text: d.responsavel || '-', style: 'value' }],
+    [{ text: 'Contato:', style: 'label' }, { text: d.contato || '-', style: 'value' }]
+  ];
+  if (isAdmin) {
+    responsavelBody.push(
+      [{ text: 'CPF:', style: 'label' }, { text: d.cpf || '-', style: 'value' }],
+      [{ text: 'Endereço:', style: 'label' }, { text: endereco, style: 'value' }]
+    );
+  } else {
+    responsavelBody.push(
+      [{ text: 'CPF:', style: 'label' }, { text: d.cpf || '***.***.***-**', style: 'value' }],
+      [{ text: 'Endereço:', style: 'label' }, { text: endereco, style: 'value' }]
+    );
+  }
+
+  var conteudo = [
+    { text: 'TICKET: ' + ticketExibicao, style: 'ticket', alignment: 'center', margin: [0, 20, 0, 20] },
+    { text: 'DADOS DO RESPONSÁVEL', style: 'subHeader', margin: [0, 0, 0, 5] },
+    {
+      table: { widths: ['*', '*'], body: responsavelBody },
+      layout: 'lightHorizontalPadding', margin: [0, 0, 0, 15]
     },
-    header: {
-      margin: [20, 10, 20, 0],
+    { text: 'DADOS DO PET', style: 'subHeader', margin: [0, 10, 0, 5] },
+    {
       table: {
-        widths: [70, '*', 140],
-        body: [[
-          { image: logoBase64 || 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAAC0lEQVQI12NgAAIABQABNjN9GQAAAAlwSFlzAAAWJQAAFiUBSVIk8AAAAA0lEQVQI12P4z8BQDwAEgAF/QualzQAAAABJRU5ErkJggg==', width: 60, alignment: 'center', margin: [0, 2, 0, 2] },
-          { stack: [
-            { text: 'ONG Amor Animal Marilia', style: 'headerTitle', alignment: 'center' },
-            { text: 'Comprovante de Inscrição - Castração', style: 'headerSubtitle', alignment: 'center' },
-            { text: 'Emitido em: ' + emitDate + ' às ' + emitTime, style: 'headerDate', alignment: 'center' }
-          ], margin: [0, 5, 0, 0] },
-          { text: 'Rua Pascoal Eugenio Brasini, 701\nJd. Eldorado\nMarília - SP\nhttps://amoranimal.ong.br', style: 'addressHeader', alignment: 'right', margin: [0, 5, 5, 0] }
-        ]]
+        widths: ['*', '*', '*', '*', '*', '*'],
+        body: [
+          [
+            { text: 'Ticket', style: 'tableHeader' },
+            { text: 'Nome', style: 'tableHeader' },
+            { text: 'Espécie', style: 'tableHeader' },
+            { text: 'Sexo', style: 'tableHeader' },
+            { text: 'Porte', style: 'tableHeader' },
+            { text: 'Idade', style: 'tableHeader' }
+          ],
+          [
+            { text: ticketExibicao, style: 'tableCell', bold: true },
+            { text: d.pet || '-', style: 'tableCell' },
+            { text: d.especie || '-', style: 'tableCell' },
+            { text: d.sexo || '-', style: 'tableCell' },
+            { text: d.porte || '-', style: 'tableCell' },
+            { text: (d.idade || '') + ' anos', style: 'tableCell' }
+          ]
+        ]
       },
       layout: {
         hLineWidth: function() { return 0.5; },
         vLineWidth: function() { return 0.5; },
         hLineColor: function() { return '#cccccc'; },
         vLineColor: function() { return '#cccccc'; }
-      }
+      },
+      margin: [0, 0, 0, 15]
     },
-    content: [
-      { text: 'TICKET: ' + ticketExibicao, style: 'ticket', alignment: 'center', margin: [0, 20, 0, 20] },
-      { text: 'DADOS DO RESPONSÁVEL', style: 'subHeader', margin: [0, 0, 0, 5] },
-      {
-        table: { widths: ['*', '*'], body: [
-          [{ text: 'Nome:', style: 'label' }, { text: d.responsavel || '-', style: 'value' }],
-          [{ text: 'Contato:', style: 'label' }, { text: d.contato || '-', style: 'value' }]
-        ]}, layout: 'lightHorizontalPadding', margin: [0, 0, 0, 15]
-      },
-      { text: 'DADOS DO PET', style: 'subHeader', margin: [0, 10, 0, 5] },
-      {
-        table: {
-          widths: ['*', '*', '*', '*', '*', '*'],
-          body: [
-            [
-              { text: 'Ticket', style: 'tableHeader' },
-              { text: 'Nome', style: 'tableHeader' },
-              { text: 'Espécie', style: 'tableHeader' },
-              { text: 'Sexo', style: 'tableHeader' },
-              { text: 'Porte', style: 'tableHeader' },
-              { text: 'Idade', style: 'tableHeader' }
-            ],
-            [
-              { text: ticketExibicao || '-', style: 'tableCell', bold: true },
-              { text: d.pet || '-', style: 'tableCell' },
-              { text: d.especie || '-', style: 'tableCell' },
-              { text: d.sexo || '-', style: 'tableCell' },
-              { text: d.porte || '-', style: 'tableCell' },
-              { text: (d.idade || '') + ' anos', style: 'tableCell' }
-            ]
-          ]
-        },
-        layout: {
-          hLineWidth: function() { return 0.5; },
-          vLineWidth: function() { return 0.5; },
-          hLineColor: function() { return '#cccccc'; },
-          vLineColor: function() { return '#cccccc'; }
-        },
-        margin: [0, 0, 0, 15]
-      },
-      { text: 'AGENDAMENTO', style: 'subHeader', margin: [0, 10, 0, 5] },
-      {
-        table: { widths: ['*', '*'], body: [
-          [{ text: 'Tipo:', style: 'label' }, { text: d.tipo || 'Baixo Custo', style: 'value' }],
-          [{ text: 'Clínica:', style: 'label' }, { text: d.clinica || 'A definir', style: 'value' }],
-          [{ text: 'Dia:', style: 'label' }, { text: d.dia || 'A definir', style: 'value' }],
-          [{ text: 'Data:', style: 'label' }, { text: d.data || 'A definir', style: 'value' }],
-          [{ text: 'Status:', style: 'label' }, { text: d.status || 'PENDENTE', style: 'value' }]
-        ]}, layout: 'lightHorizontalPadding', margin: [0, 0, 0, 15]
-      },
-      { text: 'IMPORTANTE: Guarde este comprovante para apresentação no dia da castração.', style: 'footer', alignment: 'center', margin: [0, 20, 0, 5] },
-      { text: 'Em caso de dúvidas, entre em contato pelo WhatsApp (14) 99815-1723.', style: 'footer', alignment: 'center', margin: [0, 0, 0, 0] },
+    { text: 'AGENDAMENTO', style: 'subHeader', margin: [0, 10, 0, 5] },
+    {
+      table: { widths: ['*', '*'], body: [
+        [{ text: 'Tipo:', style: 'label' }, { text: d.tipo || 'Baixo Custo', style: 'value' }],
+        [{ text: 'Clínica:', style: 'label' }, { text: d.clinica || 'A definir', style: 'value' }],
+        [{ text: 'Dia:', style: 'label' }, { text: d.dia || 'A definir', style: 'value' }],
+        [{ text: 'Data:', style: 'label' }, { text: d.data || 'A definir', style: 'value' }],
+        [{ text: 'Status:', style: 'label' }, { text: d.status || 'PENDENTE', style: 'value' }]
+      ]}, layout: 'lightHorizontalPadding', margin: [0, 0, 0, 15]
+    },
+    { text: 'IMPORTANTE: Guarde este comprovante para apresentação no dia da castração.', style: 'footer', alignment: 'center', margin: [0, 20, 0, 5] },
+    { text: 'Em caso de dúvidas, entre em contato pelo WhatsApp (14) 99815-1723.', style: 'footer', alignment: 'center', margin: [0, 0, 0, 0] }
+  ];
+
+  if (!isAdmin) {
+    conteudo.push({
+      text: 'DOCUMENTO PÚBLICO — dados pessoais mascarados conforme a LGPD.',
+      style: 'privacy', alignment: 'center', margin: [0, 18, 0, 0]
+    });
+  } else {
+    conteudo = conteudo.concat([
       { text: 'TERMO DE RESPONSABILIDADE', style: 'header', alignment: 'center', margin: [0, 30, 0, 20], pageBreak: 'before' },
       { text: 'Cadastro nº ' + ticketExibicao, style: 'value', margin: [0, 0, 0, 15] },
       { text: 'Eu, ' + (d.responsavel || 'Não informado') + ', CPF ' + (d.cpf || 'Não informado') + ', residente na ' + (d.endereco || 'Não informado') + ', nº ' + (d.numero || 'S/N') + ', bairro ' + (d.bairro || 'Não informado') + ', ' + (d.cidade || '') + '/' + (d.estado || '') + ', CEP ' + (d.cep || 'Não informado') + ', telefone ' + (d.contato || 'Não informado') + '.', style: 'value', margin: [0, 0, 0, 15] },
@@ -986,7 +986,39 @@ async function gerarComprovante(btn) {
         layout: 'noBorders',
         margin: [0, 0, 0, 20]
       }
-    ],
+    ]);
+  }
+
+  var docDefinition = {
+    pageSize: 'A4',
+    pageOrientation: 'portrait',
+    pageMargins: [40, 80, 40, 50],
+    info: {
+      title: 'Comprovante de Inscricao - Castracao' + (isAdmin ? ' (admin)' : ''),
+      author: 'ONG Amor Animal Marilia'
+    },
+    header: {
+      margin: [20, 10, 20, 0],
+      table: {
+        widths: [70, '*', 140],
+        body: [[
+          { image: logoBase64 || 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAAC0lEQVQI12NgAAIABQABNjN9GQAAAAlwSFlzAAAWJQAAFiUBSVIk8AAAAA0lEQVQI12P4z8BQDwAEgAF/QualzQAAAABJRU5ErkJggg==', width: 60, alignment: 'center', margin: [0, 2, 0, 2] },
+          { stack: [
+            { text: 'ONG Amor Animal Marilia', style: 'headerTitle', alignment: 'center' },
+            { text: 'Comprovante de Inscrição - Castração', style: 'headerSubtitle', alignment: 'center' },
+            { text: 'Emitido em: ' + emitDate + ' às ' + emitTime, style: 'headerDate', alignment: 'center' }
+          ], margin: [0, 5, 0, 0] },
+          { text: 'Rua Pascoal Eugenio Brasini, 701\nJd. Eldorado\nMarília - SP\nhttps://amoranimal.ong.br', style: 'addressHeader', alignment: 'right', margin: [0, 5, 5, 0] }
+        ]]
+      },
+      layout: {
+        hLineWidth: function() { return 0.5; },
+        vLineWidth: function() { return 0.5; },
+        hLineColor: function() { return '#cccccc'; },
+        vLineColor: function() { return '#cccccc'; }
+      }
+    },
+    content: conteudo,
     styles: {
       headerTitle: { fontSize: 14, bold: true, color: '#0066CC' },
       headerSubtitle: { fontSize: 11, color: '#333333' },
@@ -999,11 +1031,13 @@ async function gerarComprovante(btn) {
       tableHeader: { fontSize: 8, bold: true, color: '#ffffff', fillColor: '#0066CC' },
       tableCell: { fontSize: 8, color: '#333333' },
       footer: { fontSize: 9, italics: true, color: '#666666' },
-      header: { fontSize: 16, bold: true, color: '#0066CC' }
+      header: { fontSize: 16, bold: true, color: '#0066CC' },
+      privacy: { fontSize: 8, italics: true, color: '#666666' }
     }
   };
 
-  pdfMake.createPdf(docDefinition).download('comprovante_castracao_' + ticketExibicao + '.pdf');
+  var sufixo = String(ticketExibicao).replace(/[^a-z0-9_-]+/gi, '_');
+  pdfMake.createPdf(docDefinition).download('comprovante_castracao_' + sufixo + (isAdmin ? '_admin' : '_publico') + '.pdf');
 }
 </script>
 
@@ -1057,7 +1091,8 @@ function abrirTermo(el) {
 <script>
 (function() {
   var adminSection = document.getElementById('admin-section');
-  if (adminSection && localStorage.getItem('amoranimal_token')) {
+  var autenticado = window.Safe ? window.Safe.isAdmin() : !!localStorage.getItem('amoranimal_token');
+  if (adminSection && autenticado) {
     adminSection.style.display = '';
   }
 })();

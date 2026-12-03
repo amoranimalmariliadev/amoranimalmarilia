@@ -16,6 +16,7 @@
 <body>
 
 <script>var ROOT='..';</script>
+<script src="../static/js/security.js"></script>
 <script src="../components/header.js"></script>
 <script src="../static/js/api.js"></script>
 <script src="../static/js/lgpd.js"></script>
@@ -225,6 +226,11 @@
 
 <script>
 var API_BASE = window.API_BASE;
+var esc = window.Safe ? window.Safe.escapeHtml : function (v) {
+  return String(v === null || v === undefined ? '' : v)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+};
 var pets = [];
 var eventoData = {};
 var vagasTotal = 0;
@@ -289,6 +295,21 @@ function verificarVagas() {
   var barFill = document.getElementById('vagas-bar-fill');
   var countEl = document.getElementById('vagas-count');
 
+  var isAdmin = window.Safe ? window.Safe.isAdmin() : !!localStorage.getItem('amoranimal_token');
+
+  // A listagem completa de /castracao contém dados pessoais. A consulta de
+  // ocupação só é feita no modo administrador; visitantes usam o total do
+  // próprio evento, sem baixar inscrições de terceiros.
+  if (!isAdmin) {
+    if (vagasTotal === 0) vagasTotal = 30;
+    countEl.textContent = vagasTotal + ' vagas disponíveis';
+    statusEl.innerHTML = '<span style="color:#10b981;font-weight:700;"><i class="bi bi-check-circle-fill me-1"></i>' + vagasTotal + ' vagas disponíveis</span>';
+    barFill.style.width = '0%';
+    barFill.style.background = '#10b981';
+    document.getElementById('form-section').style.display = 'block';
+    return;
+  }
+
   statusEl.textContent = 'Verificando vagas...';
   statusEl.style.color = 'var(--muted-color)';
 
@@ -348,7 +369,7 @@ function aplicarRestricaoEspecie() {
   var select = document.getElementById('f_pet_especie');
   var especie = eventoData.especiePadrao || '';
   if (especie === 'Gato' || especie === 'Cachorro') {
-    select.innerHTML = '<option value="' + especie + '">' + especie + '</option>';
+    select.innerHTML = '<option value="' + esc(especie) + '">' + esc(especie) + '</option>';
     select.value = especie;
     select.disabled = true;
   } else {
@@ -361,7 +382,7 @@ function aplicarRestricaoSexo() {
   var select = document.getElementById('f_pet_sexo');
   var sexo = eventoData.sexoPadrao || 'Ambos';
   if (sexo === 'Macho' || sexo === 'Fêmea') {
-    select.innerHTML = '<option value="' + sexo + '">' + sexo + '</option>';
+    select.innerHTML = '<option value="' + esc(sexo) + '">' + esc(sexo) + '</option>';
     select.value = sexo;
     select.disabled = true;
   } else {
@@ -374,7 +395,7 @@ function aplicarPeriodoFixo() {
   var select = document.getElementById('f_pet_periodo');
   var periodo = eventoData.periodo || '';
   if (periodo === 'Manhã' || periodo === 'Tarde') {
-    select.innerHTML = '<option value="' + periodo + '">' + periodo + '</option>';
+    select.innerHTML = '<option value="' + esc(periodo) + '">' + esc(periodo) + '</option>';
     select.value = periodo;
     select.disabled = true;
   } else {
@@ -389,8 +410,8 @@ function atualizarNotaRestricoes() {
   var sexo = eventoData.sexoPadrao || 'Ambos';
   var periodo = eventoData.periodo || '';
   var notas = [];
-  if (sexo === 'Macho' || sexo === 'Fêmea') notas.push('Somente pets do sexo <strong>' + sexo + '</strong>');
-  if (periodo) notas.push('Período fixo: <strong>' + periodo + '</strong>');
+  if (sexo === 'Macho' || sexo === 'Fêmea') notas.push('Somente pets do sexo <strong>' + esc(sexo) + '</strong>');
+  if (periodo) notas.push('Período fixo: <strong>' + esc(periodo) + '</strong>');
   el.innerHTML = notas.length
     ? '<i class="bi bi-exclamation-circle me-1"></i>' + notas.join(' &bull; ')
     : '';
@@ -562,19 +583,24 @@ function atualizarTabela() {
   pets.forEach(function(pet, i) {
     html += '<tr>';
     html += '<td data-label="# " style="padding:8px;border-bottom:1px solid var(--border-color);">' + (i + 1) + '</td>';
-    html += '<td data-label="Nome " style="padding:8px;border-bottom:1px solid var(--border-color);font-weight:700;">' + pet.nome + '</td>';
-    html += '<td data-label="Espécie " style="padding:8px;border-bottom:1px solid var(--border-color);">' + pet.especie + '</td>';
-    html += '<td data-label="Sexo " style="padding:8px;border-bottom:1px solid var(--border-color);">' + pet.sexo + '</td>';
-    html += '<td data-label="Período " style="padding:8px;border-bottom:1px solid var(--border-color);">' + (pet.periodo || '-') + '</td>';
-    html += '<td data-label="Idade " style="padding:8px;border-bottom:1px solid var(--border-color);">' + (pet.idade || '-') + '</td>';
-    html += '<td data-label="Peso " style="padding:8px;border-bottom:1px solid var(--border-color);">' + (pet.peso || '-') + '</td>';
+    html += '<td data-label="Nome " style="padding:8px;border-bottom:1px solid var(--border-color);font-weight:700;">' + esc(pet.nome) + '</td>';
+    html += '<td data-label="Espécie " style="padding:8px;border-bottom:1px solid var(--border-color);">' + esc(pet.especie) + '</td>';
+    html += '<td data-label="Sexo " style="padding:8px;border-bottom:1px solid var(--border-color);">' + esc(pet.sexo) + '</td>';
+    html += '<td data-label="Período " style="padding:8px;border-bottom:1px solid var(--border-color);">' + esc(pet.periodo || '-') + '</td>';
+    html += '<td data-label="Idade " style="padding:8px;border-bottom:1px solid var(--border-color);">' + esc(pet.idade || '-') + '</td>';
+    html += '<td data-label="Peso " style="padding:8px;border-bottom:1px solid var(--border-color);">' + esc(pet.peso || '-') + '</td>';
     html += '<td data-label="Vacinado " style="padding:8px;border-bottom:1px solid var(--border-color);">' + (pet.vacinado ? '<span class="badge badge-success">Sim</span>' : '<span class="badge badge-danger">Não</span>') + '</td>';
-    html += '<td data-label="" style="padding:8px;border-bottom:1px solid var(--border-color);text-align:center;"><button type="button" onclick="removerPet(' + i + ')" class="btn-delete-sm"><i class="bi bi-trash"></i></button></td>';
+    html += '<td data-label="" style="padding:8px;border-bottom:1px solid var(--border-color);text-align:center;"><button type="button" data-remove-pet="' + i + '" class="btn-delete-sm"><i class="bi bi-trash"></i></button></td>';
     html += '</tr>';
   });
 
   html += '</tbody></table>';
   container.innerHTML = html;
+  container.querySelectorAll('[data-remove-pet]').forEach(function(btn) {
+    btn.addEventListener('click', function () {
+      removerPet(Number(btn.dataset.removePet));
+    });
+  });
 }
 
 function cadastrarMutirao(e) {
@@ -589,6 +615,11 @@ function cadastrarMutirao(e) {
   btn.disabled = true; btn.textContent = 'Enviando...';
 
   function verificarDisponibilidadePeriodo() {
+    var isAdmin = window.Safe ? window.Safe.isAdmin() : !!localStorage.getItem('amoranimal_token');
+    // A checagem busca a lista completa de inscrições (contém dados pessoais).
+    // Fica restrita ao administrador; o visitante envia direto e o servidor
+    // continua sendo a fonte de verdade para a lotação.
+    if (!isAdmin) return Promise.resolve();
     return apiFetch('/castracao')
       .then(function(r) { return r.json(); })
       .then(function(data) {

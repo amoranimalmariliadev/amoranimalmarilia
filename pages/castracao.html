@@ -13,6 +13,7 @@
 <body>
 
 <script>var ROOT='..';</script>
+<script src="../static/js/security.js"></script>
 <script src="../components/header.js"></script>
 <script src="../static/js/api.js"></script>
 
@@ -131,7 +132,7 @@ function salvarClinicaAdmin(tipo) {
   const input = document.getElementById('admin-clinica-' + tipo);
   const val = input.value.trim();
   const key = 'clinica_' + (tipo === 'baixo' ? 'baixo' : 'pets');
-  const token = localStorage.getItem('amoranimal_token');
+  const token = window.Safe ? window.Safe.isAdmin() : !!localStorage.getItem('amoranimal_token');
   if (!token) { alert('Faça login primeiro.'); return; }
   apiFetch('/settings', {
     method: 'POST',
@@ -147,7 +148,8 @@ function salvarClinicaAdmin(tipo) {
 }
 
 document.addEventListener('DOMContentLoaded', function() {
-  if (localStorage.getItem('amoranimal_token')) {
+  var autenticado = window.Safe ? window.Safe.isAdmin() : !!localStorage.getItem('amoranimal_token');
+  if (autenticado) {
     document.getElementById('admin-section').style.display = 'block';
     carregarClinicasAdmin();
   }

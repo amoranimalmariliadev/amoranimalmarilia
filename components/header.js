@@ -136,9 +136,9 @@
   ];
 
   function highlightText(text, query) {
-    if (!query) return text;
+    var result = escapeHtml(text === null || text === undefined ? '' : text);
+    if (!query) return result;
     var words = query.toLowerCase().split(/[\s,;\-]+/).filter(function(w){ return w.length > 0; });
-    var result = text;
     for (var i = 0; i < words.length; i++) {
       var re = new RegExp('(' + words[i].replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')', 'gi');
       result = result.replace(re, '<mark style="background:#fef08a;color:#333;padding:0 2px;border-radius:2px">$1</mark>');
@@ -147,9 +147,13 @@
   }
 
   function escapeHtml(str) {
+    if (window.Safe) return window.Safe.escapeHtml(str);
+    if (str === null || str === undefined) return '';
     var div = document.createElement('div');
     div.appendChild(document.createTextNode(str));
-    return div.innerHTML;
+    return div.innerHTML
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
   }
 
   var API_SEARCH_MAP = {
@@ -384,9 +388,13 @@
   }
 
   window.adminLogout = function() {
-    localStorage.removeItem('amoranimal_token');
-    localStorage.removeItem('amoranimal_usuario');
-    localStorage.removeItem('amoranimal_session_expiry');
+    if (window.Safe && window.Safe.clearSession) {
+      window.Safe.clearSession();
+    } else {
+      localStorage.removeItem('amoranimal_token');
+      localStorage.removeItem('amoranimal_usuario');
+      localStorage.removeItem('amoranimal_session_expiry');
+    }
     window.location.href = window.location.origin + '/index.html';
   };
 

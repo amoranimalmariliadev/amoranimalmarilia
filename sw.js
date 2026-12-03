@@ -2,12 +2,12 @@
    Service Worker — ONG Amor Animal Marília
    Estratégias:
    - Navegação (HTML) .......... network-first, fallback offline.html
-   - API (projetosdinamicos) ... network-first, fallback do último cache (só GETs sem token)
+   - API (projetosdinamicos) ... sempre rede, nunca cacheada
    - Assets estáticos .......... stale-while-revalidate (rápido e sempre atualizado)
    ============================================================ */
 'use strict';
 
-var CACHE_VERSION = 'amoranimal-v1.0.2';
+var CACHE_VERSION = 'amoranimal-v1.1.0';
 var CACHE_NAME = CACHE_VERSION;
 var OFFLINE_URL = 'offline.html';
 
@@ -24,6 +24,7 @@ var PRECACHE_URLS = [
   'static/css/favicon/ong.ico',
   'static/css/imagem/ong.jpg',
   'static/js/api.js',
+  'static/js/security.js',
   'static/js/pwa.js',
   'static/pwa/icon-192.png',
   'static/pwa/icon-512.png',
@@ -125,11 +126,18 @@ self.addEventListener('fetch', function (event) {
 
   var url = new URL(request.url);
 
-  // 1) Requisições à API remota: network-first com fallback para o último cache.
-  //    Só persiste respostas SEM token de admin (evita vazar dados sensíveis no cache).
+  // 1) Requisições à API remota: sempre rede, nunca cacheada.
+  //    Respostas da API podem conter dados pessoais; guardá-las no Cache API
+  //    as deixaria legíveis mesmo após o logout ou a expiração da sessão.
   if (url.origin === API_ORIGIN) {
-    var hasAuth = request.headers.get('Authorization');
-    event.respondWith(networkFirst(request, !hasAuth));
+    event.respondWith(
+      fetch(request).catch(function () {
+        return new Response('Sem conexão com a API.', {
+          status: 503,
+          headers: { 'Content-Type': 'text/plain; charset=utf-8' }
+        });
+      })
+    );
     return;
   }
 

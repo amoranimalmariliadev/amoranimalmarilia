@@ -44,6 +44,7 @@
 <body>
 
 <script>var ROOT='..';</script>
+<script src="../static/js/security.js"></script>
 <script src="../components/header.js"></script>
 <script src="../static/js/api.js"></script>
 
@@ -133,6 +134,11 @@
 <script src="../components/footer.js"></script>
 <script>
 var API_BASE = window.API_BASE;
+var esc = window.Safe ? window.Safe.escapeHtml : function (v) {
+  return String(v === null || v === undefined ? '' : v)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+};
 
 var types = {
   'estatuto': 'Estatuto Social',
@@ -182,7 +188,8 @@ var icons = {
     }
   });
 
-  if (localStorage.getItem('amoranimal_token')) {
+  var autenticado = window.Safe ? window.Safe.isAdmin() : !!localStorage.getItem('amoranimal_token');
+  if (autenticado) {
     document.getElementById('admin-toggle-link').style.display = '';
   }
 
@@ -207,13 +214,14 @@ function carregarUltimosDocs() {
       docs.forEach(function(doc) {
         var ext = doc.arquivo ? doc.arquivo.split('.').pop().toUpperCase() : '';
         var catLabel = types[doc.tipo] || doc.tipo || '';
-        var arquivoUrl = API_BASE + '/uploads/transparencia/' + (doc.arquivo || '');
+        var arquivoSeguro = String(doc.arquivo || '').split('/').map(encodeURIComponent).join('/');
+        var arquivoUrl = API_BASE + '/uploads/transparencia/' + arquivoSeguro;
         html += '<tr>';
-        html += '<td>' + (doc.titulo || 'Sem título') + (ext ? ' <span class="badge-sm">' + ext + '</span>' : '') + '</td>';
-        html += '<td>' + catLabel + '</td>';
-        html += '<td>' + (doc.ano || '—') + '</td>';
-        html += '<td><a href="' + arquivoUrl + '" target="_blank"><i class="bi bi-eye-fill"></i> Ver</a>';
-        if (doc.arquivo) html += ' &nbsp; <a href="' + arquivoUrl + '" download><i class="bi bi-download"></i> Baixar</a>';
+        html += '<td>' + esc(doc.titulo || 'Sem título') + (ext ? ' <span class="badge-sm">' + esc(ext) + '</span>' : '') + '</td>';
+        html += '<td>' + esc(catLabel) + '</td>';
+        html += '<td>' + esc(doc.ano || '—') + '</td>';
+        html += '<td><a href="' + esc(arquivoUrl) + '" target="_blank" rel="noopener noreferrer"><i class="bi bi-eye-fill"></i> Ver</a>';
+        if (doc.arquivo) html += ' &nbsp; <a href="' + esc(arquivoUrl) + '" download><i class="bi bi-download"></i> Baixar</a>';
         html += '</td></tr>';
       });
       html += '</tbody></table>';
@@ -279,7 +287,7 @@ function renderizarLista(docs, tipo) {
   docs.forEach(function(doc) {
     if (doc.ano !== currentYear) {
       currentYear = doc.ano;
-      html += '<h2 class="year-header"><i class="bi bi-calendar-event"></i> ' + (currentYear || 'Sem ano') + '</h2>';
+      html += '<h2 class="year-header"><i class="bi bi-calendar-event"></i> ' + esc(currentYear || 'Sem ano') + '</h2>';
     }
 
     var ext = doc.arquivo ? doc.arquivo.split('.').pop().toUpperCase() : 'N/A';
@@ -290,35 +298,43 @@ function renderizarLista(docs, tipo) {
 
     html += '<div class="doc-item">';
     html += '<div class="doc-info">';
-    html += '<h3>' + (doc.titulo || 'Sem título') + '</h3>';
+    html += '<h3>' + esc(doc.titulo || 'Sem título') + '</h3>';
     html += '<div class="doc-meta">';
     html += '<div style="margin-bottom:6px;">';
-    html += '<span class="badge"><i class="bi bi-file-earmark"></i> ' + ext + '</span>';
-    html += '<span class="badge"><i class="bi bi-calendar-event"></i> ' + dataStr + '</span>';
-    if (doc.tipo) html += '<span class="badge">' + (types[doc.tipo] || doc.tipo) + '</span>';
+    html += '<span class="badge"><i class="bi bi-file-earmark"></i> ' + esc(ext) + '</span>';
+    html += '<span class="badge"><i class="bi bi-calendar-event"></i> ' + esc(dataStr) + '</span>';
+    if (doc.tipo) html += '<span class="badge">' + esc(types[doc.tipo] || doc.tipo) + '</span>';
     html += '</div>';
-    if (doc.descricao) html += '<p>' + doc.descricao + '</p>';
+    if (doc.descricao) html += '<p>' + esc(doc.descricao) + '</p>';
     html += '</div></div>';
 
-    var arquivoUrl = API_BASE + '/uploads/transparencia/' + (doc.arquivo || '');
+    var arquivoSeguro = String(doc.arquivo || '').split('/').map(encodeURIComponent).join('/');
+    var arquivoUrl = API_BASE + '/uploads/transparencia/' + arquivoSeguro;
     html += '<div class="doc-actions">';
-    html += '<a href="' + arquivoUrl + '" target="_blank" class="btn-view"><i class="bi bi-eye-fill"></i> Visualizar</a>';
-    html += '<a href="' + arquivoUrl + '" download class="btn-view" style="background:var(--button-bg);color:var(--button-text);"><i class="bi bi-download"></i> Baixar</a>';
+    html += '<a href="' + esc(arquivoUrl) + '" target="_blank" rel="noopener noreferrer" class="btn-view"><i class="bi bi-eye-fill"></i> Visualizar</a>';
+    html += '<a href="' + esc(arquivoUrl) + '" download class="btn-view" style="background:var(--button-bg);color:var(--button-text);"><i class="bi bi-download"></i> Baixar</a>';
 
-    if (localStorage.getItem('amoranimal_token')) {
-      html += '<button class="btn-delete" onclick="deletarDocumento(\'' + doc.id + '\',\'' + (doc.arquivo || '') + '\')"><i class="bi bi-trash-fill"></i> Excluir</button>';
+    var adminAtivo = window.Safe ? window.Safe.isAdmin() : !!localStorage.getItem('amoranimal_token');
+    if (adminAtivo) {
+      html += '<button type="button" class="btn-delete" data-doc-id="' + esc(doc.id) + '" data-doc-arquivo="' + esc(doc.arquivo || '') + '"><i class="bi bi-trash-fill"></i> Excluir</button>';
     }
 
     html += '</div></div>';
   });
 
   container.innerHTML = html;
+  container.querySelectorAll('[data-doc-id]').forEach(function(btn) {
+    btn.addEventListener('click', function () {
+      deletarDocumento(btn.dataset.docId, btn.dataset.docArquivo);
+    });
+  });
 }
 
 function deletarDocumento(id, arquivo) {
   if (!confirm('Tem certeza que deseja excluir este documento?')) return;
 
-  apiFetch('/transparencia/' + id + '/' + arquivo, { method: 'POST' })
+  var arquivoSeguro = String(arquivo || '').split('/').map(encodeURIComponent).join('/');
+  apiFetch('/transparencia/' + encodeURIComponent(id) + '/' + arquivoSeguro, { method: 'POST' })
     .then(function(r) {
       if (!r.ok) throw new Error('Erro');
       var tipo = document.getElementById('lista-titulo').textContent;

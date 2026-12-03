@@ -1,0 +1,618 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Relatório de Modificações — Segurança e Privacidade</title>
+<style>
+  :root {
+    --brand: #0d9488;
+    --brand-dark: #0f766e;
+    --purple: #7c3aed;
+    --ink: #1f2937;
+    --muted: #6b7280;
+    --line: #e5e7eb;
+    --bg: #f3f6f6;
+    --card: #ffffff;
+    --ok: #059669;
+    --warn: #b45309;
+    --danger: #b91c1c;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    line-height: 1.6;
+    font-size: 15px;
+  }
+  .doc {
+    max-width: 1040px;
+    margin: 0 auto;
+    padding: 32px 20px 64px;
+  }
+  header.hero {
+    background: linear-gradient(135deg, #0f766e 0%, #0d9488 45%, #7c3aed 100%);
+    color: #fff;
+    border-radius: 18px;
+    padding: 34px 36px 30px;
+    box-shadow: 0 18px 40px rgba(13, 148, 136, 0.18);
+    position: relative;
+    overflow: hidden;
+  }
+  header.hero::after {
+    content: "";
+    position: absolute;
+    width: 260px;
+    height: 260px;
+    right: -80px;
+    top: -110px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.12);
+  }
+  .kicker {
+    margin: 0 0 6px;
+    text-transform: uppercase;
+    letter-spacing: 0.14em;
+    font-size: 0.72rem;
+    font-weight: 700;
+    opacity: 0.9;
+  }
+  header.hero h1 {
+    margin: 0 0 8px;
+    font-size: clamp(1.6rem, 3.2vw, 2.3rem);
+    line-height: 1.15;
+  }
+  .subtitle {
+    margin: 0;
+    font-size: 1.02rem;
+    opacity: 0.95;
+  }
+  .meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 18px;
+    margin-top: 18px;
+    font-size: 0.82rem;
+    position: relative;
+    z-index: 1;
+  }
+  .meta span {
+    background: rgba(255, 255, 255, 0.16);
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    padding: 4px 10px;
+    border-radius: 999px;
+  }
+  .toolbar {
+    display: flex;
+    justify-content: flex-end;
+    margin: 18px 0 0;
+  }
+  button.print {
+    appearance: none;
+    border: 1px solid var(--line);
+    background: #fff;
+    color: var(--ink);
+    padding: 9px 16px;
+    border-radius: 10px;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
+  }
+  button.print:hover { border-color: var(--brand); color: var(--brand-dark); }
+  nav.toc {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 18px 22px;
+    margin-top: 18px;
+    box-shadow: 0 6px 20px rgba(15, 23, 42, 0.04);
+  }
+  nav.toc strong { display: block; margin-bottom: 8px; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+  nav.toc ol { margin: 0; padding-left: 20px; columns: 2; column-gap: 32px; }
+  nav.toc li { margin: 4px 0; break-inside: avoid; }
+  nav.toc a { color: var(--brand-dark); text-decoration: none; }
+  nav.toc a:hover { text-decoration: underline; }
+  section {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 24px 28px;
+    margin-top: 20px;
+    box-shadow: 0 6px 20px rgba(15, 23, 42, 0.04);
+  }
+  section h2 {
+    margin: 0 0 14px;
+    font-size: 1.28rem;
+    color: var(--brand-dark);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  section h2 .num {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 30px;
+    height: 30px;
+    border-radius: 9px;
+    background: #ccfbf1;
+    color: var(--brand-dark);
+    font-size: 0.88rem;
+    font-weight: 800;
+  }
+  section h3 {
+    margin: 22px 0 8px;
+    font-size: 1.02rem;
+    color: var(--ink);
+  }
+  p { margin: 8px 0; }
+  ul, ol { margin: 8px 0; padding-left: 22px; }
+  li { margin: 5px 0; }
+  code {
+    background: #f1f5f9;
+    border: 1px solid #e2e8f0;
+    border-radius: 5px;
+    padding: 1px 5px;
+    font-size: 0.86em;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    color: #0f172a;
+  }
+  .callout {
+    border-left: 4px solid var(--brand);
+    background: #f0fdfa;
+    border-radius: 0 10px 10px 0;
+    padding: 12px 16px;
+    margin: 14px 0;
+  }
+  .callout.warn { border-left-color: var(--warn); background: #fffbeb; }
+  .callout.danger { border-left-color: var(--danger); background: #fef2f2; }
+  .callout.ok { border-left-color: var(--ok); background: #ecfdf5; }
+  .callout p:first-child { margin-top: 0; }
+  .callout p:last-child { margin-bottom: 0; }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+    gap: 14px;
+    margin: 16px 0;
+  }
+  .stat {
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 14px 16px;
+    background: #fafcfc;
+  }
+  .stat b { display: block; font-size: 1.5rem; color: var(--brand-dark); line-height: 1.1; }
+  .stat span { font-size: 0.82rem; color: var(--muted); }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 14px 0;
+    font-size: 0.9rem;
+  }
+  th, td {
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--line);
+    vertical-align: top;
+  }
+  th {
+    background: #f8fafc;
+    font-size: 0.78rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--muted);
+  }
+  tbody tr:hover { background: #fafcfc; }
+  .badge {
+    display: inline-block;
+    padding: 2px 9px;
+    border-radius: 999px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .badge.ok { background: #d1fae5; color: #065f46; }
+  .badge.warn { background: #fef3c7; color: #92400e; }
+  .badge.danger { background: #fee2e2; color: #991b1b; }
+  .badge.info { background: #dbeafe; color: #1e40af; }
+  .badge.purple { background: #ede9fe; color: #5b21b6; }
+  .files-table td:first-child { white-space: nowrap; }
+  .files-table code { white-space: nowrap; }
+  .split {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 16px;
+    margin: 16px 0;
+  }
+  .panel {
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 16px 18px;
+    background: #fafcfc;
+  }
+  .panel h4 { margin: 0 0 8px; font-size: 0.98rem; }
+  .panel.public { border-top: 4px solid var(--ok); }
+  .panel.admin { border-top: 4px solid var(--purple); }
+  footer.doc-footer {
+    margin-top: 26px;
+    text-align: center;
+    color: var(--muted);
+    font-size: 0.82rem;
+    padding: 18px;
+  }
+  @media (max-width: 640px) {
+    .doc { padding: 18px 12px 40px; }
+    header.hero { padding: 26px 22px; }
+    section { padding: 20px 18px; }
+    nav.toc ol { columns: 1; }
+  }
+  @media print {
+    body { background: #fff; font-size: 11.5pt; }
+    .doc { max-width: none; padding: 0; }
+    header.hero { box-shadow: none; border-radius: 0; }
+    .toolbar, nav.toc { display: none; }
+    section { box-shadow: none; break-inside: avoid; page-break-inside: avoid; }
+    a { color: inherit; text-decoration: none; }
+  }
+</style>
+</head>
+<body>
+<main class="doc">
+
+  <header class="hero">
+    <p class="kicker">ONG Amor Animal Marília</p>
+    <h1>Relatório de Modificações</h1>
+    <p class="subtitle">Segurança, privacidade e geração de comprovantes em PDF</p>
+    <div class="meta">
+      <span>Data: 02/12/2026</span>
+      <span>Escopo: frontend estático / PWA / páginas administrativas</span>
+      <span>Backend: não alterado</span>
+    </div>
+  </header>
+
+  <div class="toolbar">
+    <button type="button" class="print" id="btn-print">Imprimir / salvar em PDF</button>
+  </div>
+
+  <nav class="toc" aria-label="Índice">
+    <strong>Índice</strong>
+    <ol>
+      <li><a href="#resumo">Resumo</a></li>
+      <li><a href="#pdf">Comprovantes em PDF</a></li>
+      <li><a href="#security">Biblioteca de segurança</a></li>
+      <li><a href="#xss">XSS e manipulação de dados</a></li>
+      <li><a href="#sessao">Sessão administrativa</a></li>
+      <li><a href="#sw">Service Worker e cache</a></li>
+      <li><a href="#infra">Infraestrutura e links</a></li>
+      <li><a href="#validacao">Validação executada</a></li>
+      <li><a href="#limitacoes">Limitações e pendências</a></li>
+      <li><a href="#arquivos">Arquivos alterados</a></li>
+      <li><a href="#teste">Como testar</a></li>
+    </ol>
+  </nav>
+
+  <section id="resumo">
+    <h2><span class="num">1</span> Resumo</h2>
+    <p>
+      Este documento registra as alterações realizadas no frontend do site da ONG Amor Animal Marília
+      para reduzir a exposição de dados pessoais, corrigir falhas de XSS e separar claramente o
+      comprovante público do comprovante administrativo.
+    </p>
+    <p>
+      O requisito principal foi mantido: o <strong>comprovante público continua em uma única página</strong>,
+      com dados sensíveis mascarados; o <strong>comprovante do administrador continua completo</strong>,
+      incluindo o termo de responsabilidade.
+    </p>
+
+    <div class="grid">
+      <div class="stat"><b>34</b><span>arquivos com alteração real de conteúdo</span></div>
+      <div class="stat"><b>1</b><span>novo arquivo de código: <code>static/js/security.js</code></span></div>
+      <div class="stat"><b>54</b><span>blocos de JavaScript inline validados</span></div>
+      <div class="stat"><b>0</b><span>links <code>target="_blank"</code> sem <code>rel="noopener"</code></span></div>
+    </div>
+
+    <div class="callout ok">
+      <p><strong>Situação:</strong> alterações implementadas e mantidas sem commit/push, conforme solicitado.</p>
+    </div>
+  </section>
+
+  <section id="pdf">
+    <h2><span class="num">2</span> Comprovantes em PDF</h2>
+    <p>
+      A geração foi ajustada em <code>index.html</code> e em <code>pages/castracao_sucesso.html</code>.
+      A decisão entre modo público e administrativo é feita no navegador por <code>Safe.isAdmin()</code>.
+    </p>
+
+    <div class="split">
+      <div class="panel public">
+        <h4>Comprovante público <span class="badge ok">1 página</span></h4>
+        <ul>
+          <li>Nome do responsável mascarado.</li>
+          <li>CPF mascarado (ex.: <code>***.***.***-00</code>).</li>
+          <li>Telefone/WhatsApp mascarados.</li>
+          <li>Endereço, número, bairro, cidade, estado e CEP mascarados.</li>
+          <li>Sem termo de responsabilidade.</li>
+          <li>Aviso de documento público/LGPD.</li>
+          <li>Arquivo com sufixo <code>_publico</code>.</li>
+        </ul>
+      </div>
+      <div class="panel admin">
+        <h4>Comprovante administrador <span class="badge purple">completo</span></h4>
+        <ul>
+          <li>Todos os dados sem máscara.</li>
+          <li>CPF, endereço e contato completos.</li>
+          <li>Termo de responsabilidade mantido.</li>
+          <li>Quebra de página antes do termo.</li>
+          <li>Assinaturas e demais cláusulas preservadas.</li>
+          <li>Arquivo com sufixo <code>_admin</code>.</li>
+        </ul>
+      </div>
+    </div>
+
+    <h3>Origem dos dados do PDF público</h3>
+    <p>
+      Na home, o PDF lê os atributos <code>data-*</code> da linha. Para visitantes, o
+      <code>static/js/load_home.js</code> grava esses atributos já mascarados. Para administradores,
+      grava os valores completos. Isso evita que o PDF público exponha PII mesmo que o usuário inspecione o HTML.
+    </p>
+    <p>
+      Em caso de falha no carregamento da biblioteca de segurança, o mascaramento agora falha
+      de forma segura (<em>fail-closed</em>): o dado é substituído por <code>***</code> em vez de ser exibido.
+    </p>
+  </section>
+
+  <section id="security">
+    <h2><span class="num">3</span> Biblioteca compartilhada de segurança</h2>
+    <p>
+      Foi criado o arquivo <code>static/js/security.js</code>, carregado antes de
+      <code>components/header.js</code> e de <code>static/js/api.js</code> nas páginas que o utilizam.
+      Ele expõe o objeto global <code>window.Safe</code>.
+    </p>
+
+    <table>
+      <thead>
+        <tr><th>Função</th><th>Finalidade</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><code>escapeHtml</code></td><td>Escapa <code>&amp; &lt; &gt; " '</code> antes de montar HTML.</td></tr>
+        <tr><td><code>escapeAttr</code> / <code>attr</code></td><td>Alias para escape seguro de atributos.</td></tr>
+        <tr><td><code>safeUrl</code> / <code>url</code></td><td>Aceita apenas <code>http(s)</code>, <code>mailto</code>, <code>tel</code>, caminhos relativos e <code>data:image</code> válido quando permitido.</td></tr>
+        <tr><td><code>maskCpf</code></td><td>Mascara CPF preservando apenas os dois últimos dígitos.</td></tr>
+        <tr><td><code>maskCnpj</code></td><td>Mascara CNPJ preservando os dois últimos dígitos.</td></tr>
+        <tr><td><code>maskPhone</code></td><td>Mascara telefone preservando DDD e últimos quatro dígitos.</td></tr>
+        <tr><td><code>maskCep</code></td><td>Mascara CEP preservando os dois primeiros dígitos.</td></tr>
+        <tr><td><code>maskEmail</code></td><td>Mascara a parte local do e-mail.</td></tr>
+        <tr><td><code>maskName</code></td><td>Mascara cada parte do nome.</td></tr>
+        <tr><td><code>maskAddress</code></td><td>Substitui o endereço por <code>[endereço protegido]</code>.</td></tr>
+        <tr><td><code>maskGeneric</code></td><td>Substitui valores diversos por <code>***</code>.</td></tr>
+        <tr><td><code>safeDecodeURIComponent</code></td><td>Decodifica URI sem lançar exceção em entrada inválida.</td></tr>
+        <tr><td><code>clearSession</code></td><td>Remove token, usuário e expiração da sessão.</td></tr>
+        <tr><td><code>isAdmin</code></td><td>Valida token e expiração; limpa a sessão quando expirada.</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section id="xss">
+    <h2><span class="num">4</span> XSS e manipulação de dados</h2>
+    <p>
+      Diversas telas montavam HTML por concatenação usando dados vindos da API sem escape.
+      Os pontos abaixo foram corrigidos:
+    </p>
+    <ul>
+      <li><strong>Home:</strong> eventos, mutirões, animais para adoção, voluntários e procura-se com escape de texto, atributos e URLs de imagem/Instagram.</li>
+      <li><strong>Relatórios:</strong> cabeçalhos, células, erros, status, IDs e parâmetros de exclusão escapados e/ou codificados.</li>
+      <li><strong>Mutirões:</strong> cards, modal de inscrições, tabela administrativa e selects de restrição com escape; handlers inline substituídos por listeners.</li>
+      <li><strong>Transparência:</strong> título, categoria, ano, descrição, extensão e URL de arquivo escapados; caminhos codificados por segmento.</li>
+      <li><strong>Voluntários, parceiros e procura-se:</strong> dados de tabela/card escapados; exclusão restrita ao administrador; IDs codificados.</li>
+      <li><strong>Castração baixo custo e pets de rua:</strong> tabela de pets e resultados com escape; remoção de pet via listener.</li>
+      <li><strong>Formulário de mutirão:</strong> tabela de pets, restrições e selects com escape.</li>
+      <li><strong>Busca do cabeçalho:</strong> texto escapado antes de inserir o destaque <code>&lt;mark&gt;</code>.</li>
+    </ul>
+
+    <div class="callout">
+      <p>
+        Handlers inline que recebiam IDs/nomes foram substituídos por atributos <code>data-*</code> e
+        <code>addEventListener</code>, reduzindo a superfície de injeção e quebrando menos com aspas.
+      </p>
+    </div>
+  </section>
+
+  <section id="sessao">
+    <h2><span class="num">5</span> Sessão administrativa</h2>
+    <ul>
+      <li>As verificações de administrador passaram a usar <code>Safe.isAdmin()</code>, que exige token <strong>e</strong> expiração válida.</li>
+      <li>Token expirado ou sem expiração é removido automaticamente, junto com usuário e data de expiração.</li>
+      <li>O login só redireciona automaticamente para a home quando a sessão ainda é válida; sessões vencidas voltam ao formulário.</li>
+      <li>Todos os caminhos de logout limpam <code>amoranimal_token</code>, <code>amoranimal_usuario</code> e <code>amoranimal_session_expiry</code>.</li>
+      <li>Botões e seções administrativas (excluir, relatórios, ativos) ficam ocultos para visitantes.</li>
+    </ul>
+    <div class="callout warn">
+      <p>
+        A autorização real continua sendo responsabilidade da API. O frontend apenas evita exibir
+        controles e dados indevidos; ele não substitui a validação no servidor.
+      </p>
+    </div>
+  </section>
+
+  <section id="sw">
+    <h2><span class="num">6</span> Service Worker e cache</h2>
+    <ul>
+      <li>Respostas da API <strong>nunca mais são gravadas no Cache API</strong>.</li>
+      <li>Requisições para a API vão sempre à rede; em falha, retorna-se uma resposta 503 textual.</li>
+      <li>Assets estáticos e navegação continuam com as estratégias anteriores.</li>
+      <li><code>CACHE_VERSION</code> atualizada para <code>amoranimal-v1.1.0</code>.</li>
+      <li><code>static/js/security.js</code> incluído no pré-cache.</li>
+    </ul>
+    <div class="callout">
+      <p>
+        O motivo é de privacidade: respostas da API podem conter dados pessoais. Mantê-las no cache
+        as deixaria legíveis mesmo após logout ou expiração da sessão.
+      </p>
+    </div>
+  </section>
+
+  <section id="infra">
+    <h2><span class="num">7</span> Infraestrutura e links externos</h2>
+    <h3>Docker Compose</h3>
+    <p>
+      Em <code>templates/docker-compose.yml</code>, as senhas padrão foram removidas.
+      <code>DB_PASS</code> e <code>ADMIN_PASS</code> agora são obrigatórias:
+    </p>
+    <ul>
+      <li><code>POSTGRES_PASSWORD: ${DB_PASS:?Defina DB_PASS ...}</code></li>
+      <li><code>ADMIN_PASS: ${ADMIN_PASS:?Defina ADMIN_PASS ...}</code></li>
+      <li><code>DB_PASS: ${DB_PASS:?Defina DB_PASS ...}</code> também no serviço da API.</li>
+    </ul>
+    <p>O arquivo <code>.env</code> precisa definir essas variáveis antes de subir os containers.</p>
+
+    <h3>Links externos</h3>
+    <p>
+      Todos os links com <code>target="_blank"</code> receberam <code>rel="noopener noreferrer"</code>,
+      incluindo rodapé, doação, documentação de sincronização e Instagram.
+      O atributo <code>target</code> sem efeito foi removido de um botão de geração de PDF.
+    </p>
+  </section>
+
+  <section id="validacao">
+    <h2><span class="num">8</span> Validação executada</h2>
+    <ul>
+      <li>Verificação de sintaxe com Node.js 20.18.1 em todos os JS estáticos modificados.</li>
+      <li>Verificação de sintaxe nos <strong>54 blocos de script inline</strong> dos arquivos HTML.</li>
+      <li>Busca por links <code>target="_blank"</code> sem <code>rel="noopener"</code>: nenhum restante.</li>
+      <li>Busca por handlers inline de exclusão/remoção vulneráveis: nenhum restante com dados dinâmicos.</li>
+      <li>Conferência de que <code>security.js</code> é incluído antes de <code>header.js</code> e <code>api.js</code> nas páginas que o usam.</li>
+    </ul>
+    <div class="callout ok">
+      <p><strong>Resultado:</strong> todas as verificações de sintaxe passaram.</p>
+    </div>
+  </section>
+
+  <section id="limitacoes">
+    <h2><span class="num">9</span> Limitações e pendências</h2>
+    <div class="callout danger">
+      <p><strong>Fora do alcance do frontend:</strong> estes pontos dependem da API/backend e não foram alterados.</p>
+    </div>
+    <ul>
+      <li><code>GET /castracao</code> ainda devolve dados pessoais para qualquer chamador. O frontend mascara a exibição, mas não impede acesso direto à API.</li>
+      <li>O token administrativo permanece no <code>localStorage</code>. Migrar para cookie <code>HttpOnly</code> exige mudança na API.</li>
+      <li>Não há como garantir, apenas no frontend, autorização, rate limiting, validação server-side ou CORS restritivo.</li>
+      <li>Uma CSP restritiva é inviável no estado atual devido à grande quantidade de scripts e estilos inline; exigiria refatoração ampla.</li>
+      <li>O teste visual de geração dos PDFs em navegador não foi executado neste ambiente; recomenda-se a validação manual descrita na seção 11.</li>
+    </ul>
+  </section>
+
+  <section id="arquivos">
+    <h2><span class="num">10</span> Arquivos alterados</h2>
+    <p>
+      O working tree usa CRLF, então o <code>git status</code> mostra quase todos os arquivos como
+      modificados. As alterações reais de conteúdo estão nos arquivos abaixo.
+    </p>
+
+    <h3>Arquivos novos</h3>
+    <table class="files-table">
+      <thead><tr><th>Arquivo</th><th>Descrição</th></tr></thead>
+      <tbody>
+        <tr><td><code>static/js/security.js</code></td><td>Biblioteca compartilhada de escape, URL, máscaras de PII e sessão administrativa. <span class="badge warn">não rastreado</span></td></tr>
+      </tbody>
+    </table>
+
+    <h3>Alterações funcionais</h3>
+    <table class="files-table">
+      <thead><tr><th>Arquivo</th><th>Alteração principal</th></tr></thead>
+      <tbody>
+        <tr><td><code>index.html</code></td><td>PDF público/admin, mascaramento via <code>data-*</code>, gate administrativo e inclusão do <code>security.js</code>.</td></tr>
+        <tr><td><code>pages/castracao_sucesso.html</code></td><td>PDF público de uma página com dados mascarados; PDF admin completo com termo; escape dos campos exibidos.</td></tr>
+        <tr><td><code>static/js/load_home.js</code></td><td>Mascaramento de PII nos atributos e na exibição, escape de HTML/atributos, validação de URLs e imagens.</td></tr>
+        <tr><td><code>components/header.js</code></td><td>Escape do texto da busca, escape de atributos e logout centralizado.</td></tr>
+        <tr><td><code>components/footer.js</code></td><td><code>rel="noopener noreferrer"</code> nos links externos.</td></tr>
+        <tr><td><code>static/js/login.js</code></td><td>Validação de expiração antes de redirecionar e logout limpando a expiração.</td></tr>
+        <tr><td><code>static/js/voluntario.js</code></td><td>ID de exclusão codificado com <code>encodeURIComponent</code>.</td></tr>
+        <tr><td><code>relatorio/index.html</code></td><td>Escape de células/erros/URLs, listeners de exclusão, IDs codificados e gate com <code>Safe.isAdmin()</code>.</td></tr>
+        <tr><td><code>relatorio/castracao.html</code></td><td>Escape de células/status/título, listeners, IDs codificados, decodificação segura e gate administrativo.</td></tr>
+        <tr><td><code>pages/castracao_mutirao.html</code></td><td>Escape de cards/modal/tabela, listeners no lugar de handlers inline e IDs codificados.</td></tr>
+        <tr><td><code>pages/castracao_mutirao_form.html</code></td><td>Escape de pets/restrições, listeners e restrição das consultas a <code>/castracao</code> ao administrador.</td></tr>
+        <tr><td><code>pages/transparencia.html</code></td><td>Escape de documentos, caminhos codificados, listener de exclusão e gate administrativo.</td></tr>
+        <tr><td><code>pages/procura_se.html</code></td><td>Validação de URL de foto, escape, exclusão somente para admin e ID codificado.</td></tr>
+        <tr><td><code>pages/voluntario.html</code></td><td>Escape de cards/tabelas, listeners, IDs codificados e gates com <code>Safe.isAdmin()</code>.</td></tr>
+        <tr><td><code>pages/parceria.html</code></td><td>Escape de dados, listener de exclusão e ID codificado.</td></tr>
+        <tr><td><code>pages/castracao_baixo_custo.html</code></td><td>Escape da tabela de pets/resultados e listener de remoção.</td></tr>
+        <tr><td><code>pages/castracao_pets_rua.html</code></td><td>Escape da tabela de pets/resultados e listener de remoção.</td></tr>
+        <tr><td><code>pages/castracao.html</code></td><td>Gate administrativo com <code>Safe.isAdmin()</code>.</td></tr>
+        <tr><td><code>pages/doacao.html</code></td><td><code>rel="noopener noreferrer"</code> nos links externos.</td></tr>
+        <tr><td><code>pages/sincronizacao_instagram.html</code></td><td><code>rel="noopener noreferrer"</code> nos links externos e no PDF.</td></tr>
+        <tr><td><code>sincronizacao_instagram_eventos.html</code></td><td><code>rel="noopener noreferrer"</code> no link do Instagram.</td></tr>
+        <tr><td><code>sw.js</code></td><td>API sempre em rede, pré-cache do <code>security.js</code> e nova versão de cache.</td></tr>
+        <tr><td><code>templates/docker-compose.yml</code></td><td><code>DB_PASS</code> e <code>ADMIN_PASS</code> obrigatórias, sem valores padrão.</td></tr>
+      </tbody>
+    </table>
+
+    <h3>Arquivos que receberam o <code>security.js</code></h3>
+    <p>
+      Além dos arquivos acima, as páginas abaixo foram atualizadas para carregar a biblioteca antes
+      dos componentes que dependem dela:
+    </p>
+    <table class="files-table">
+      <thead><tr><th>Arquivo</th><th>Observação</th></tr></thead>
+      <tbody>
+        <tr><td><code>implementacoes.html</code></td><td>Inclusão do <code>security.js</code>.</td></tr>
+        <tr><td><code>login/index.html</code></td><td>Inclusão do <code>security.js</code>.</td></tr>
+        <tr><td><code>pages/adocao.html</code></td><td>Inclusão do <code>security.js</code>.</td></tr>
+        <tr><td><code>pages/cadastro_procura_se.html</code></td><td>Inclusão do <code>security.js</code>.</td></tr>
+        <tr><td><code>pages/coleta.html</code></td><td>Inclusão do <code>security.js</code>.</td></tr>
+        <tr><td><code>pages/evento_form.html</code></td><td>Inclusão do <code>security.js</code>.</td></tr>
+        <tr><td><code>pages/eventos.html</code></td><td>Inclusão do <code>security.js</code>.</td></tr>
+        <tr><td><code>pages/manutencao.html</code></td><td>Inclusão do <code>security.js</code>.</td></tr>
+        <tr><td><code>pages/policy.html</code></td><td>Inclusão do <code>security.js</code>.</td></tr>
+        <tr><td><code>pages/sobre.html</code></td><td>Inclusão do <code>security.js</code>.</td></tr>
+        <tr><td><code>pages/termo_adocao.html</code></td><td>Inclusão do <code>security.js</code>.</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section id="teste">
+    <h2><span class="num">11</span> Como testar</h2>
+    <h3>Comprovante público</h3>
+    <ol>
+      <li>Abra a home sem estar autenticado.</li>
+      <li>Na tabela de castrações, clique em <strong>Comprovante</strong>.</li>
+      <li>Confirme que o PDF tem uma página e que CPF, telefone, endereço, bairro, cidade e CEP estão mascarados.</li>
+      <li>Confirme o aviso de documento público/LGPD e o sufixo <code>_publico</code> no nome do arquivo.</li>
+      <li>Repita o teste após uma inscrição em mutirão, na página de sucesso.</li>
+    </ol>
+
+    <h3>Comprovante administrador</h3>
+    <ol>
+      <li>Faça login como administrador.</li>
+      <li>Gere o comprovante novamente.</li>
+      <li>Confirme os dados completos e o termo de responsabilidade em página separada.</li>
+      <li>Confirme o sufixo <code>_admin</code> no nome do arquivo.</li>
+    </ol>
+
+    <h3>Sessão e cache</h3>
+    <ol>
+      <li>Faça logout e confirme que token e expiração foram removidos do <code>localStorage</code>.</li>
+      <li>No DevTools, em Application &gt; Cache Storage, confirme que não há respostas da API cacheadas.</li>
+      <li>Com a sessão expirada, confirme que áreas administrativas deixam de aparecer.</li>
+    </ol>
+  </section>
+
+  <footer class="doc-footer">
+    Documento gerado para registrar as modificações de segurança e privacidade do frontend.<br>
+    ONG Amor Animal Marília — 02/12/2026.
+  </footer>
+
+</main>
+<script>
+  (function () {
+    var btn = document.getElementById('btn-print');
+    if (btn) {
+      btn.addEventListener('click', function () { window.print(); });
+    }
+  })();
+</script>
+</body>
+</html>

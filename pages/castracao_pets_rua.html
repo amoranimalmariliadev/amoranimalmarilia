@@ -16,6 +16,7 @@
 <body>
 
 <script>var ROOT='..';</script>
+<script src="../static/js/security.js"></script>
 <script src="../components/header.js"></script>
 <script src="../static/js/api.js"></script>
 <script src="../static/js/lgpd.js"></script>
@@ -218,6 +219,11 @@
 
 <script>
 const API_BASE = window.API_BASE;
+const esc = window.Safe ? window.Safe.escapeHtml : function (v) {
+  return String(v === null || v === undefined ? '' : v)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+};
 
 apiFetch('/settings')
   .then(function(r) { return r.json(); })
@@ -342,17 +348,22 @@ function atualizarTabelaPR() {
   petsPR.forEach(function(pet, i) {
     html += '<tr>';
     html += '<td style="padding:8px;border-bottom:1px solid var(--border-color);">' + (i + 1) + '</td>';
-    html += '<td style="padding:8px;border-bottom:1px solid var(--border-color);font-weight:700;">' + pet.nome + '</td>';
-    html += '<td style="padding:8px;border-bottom:1px solid var(--border-color);">' + pet.especie + '</td>';
-    html += '<td style="padding:8px;border-bottom:1px solid var(--border-color);">' + pet.sexo + '</td>';
-    html += '<td style="padding:8px;border-bottom:1px solid var(--border-color);">' + pet.porte + '</td>';
-    html += '<td style="padding:8px;border-bottom:1px solid var(--border-color);">' + (pet.idade || '-') + '</td>';
-    html += '<td style="padding:8px;border-bottom:1px solid var(--border-color);text-align:center;"><button type="button" onclick="removerPetPR(' + i + ')" class="btn-delete-sm"><i class="bi bi-trash"></i></button></td>';
+    html += '<td style="padding:8px;border-bottom:1px solid var(--border-color);font-weight:700;">' + esc(pet.nome) + '</td>';
+    html += '<td style="padding:8px;border-bottom:1px solid var(--border-color);">' + esc(pet.especie) + '</td>';
+    html += '<td style="padding:8px;border-bottom:1px solid var(--border-color);">' + esc(pet.sexo) + '</td>';
+    html += '<td style="padding:8px;border-bottom:1px solid var(--border-color);">' + esc(pet.porte) + '</td>';
+    html += '<td style="padding:8px;border-bottom:1px solid var(--border-color);">' + esc(pet.idade || '-') + '</td>';
+    html += '<td style="padding:8px;border-bottom:1px solid var(--border-color);text-align:center;"><button type="button" data-remove-pet="' + i + '" class="btn-delete-sm"><i class="bi bi-trash"></i></button></td>';
     html += '</tr>';
   });
 
   html += '</tbody></table>';
   container.innerHTML = html;
+  container.querySelectorAll('[data-remove-pet]').forEach(function(btn) {
+    btn.addEventListener('click', function () {
+      removerPetPR(Number(btn.dataset.removePet));
+    });
+  });
 }
 
 function cadastrarPetsRua(e) {
@@ -404,10 +415,10 @@ function cadastrarPetsRua(e) {
 
       resultados.forEach(function(r) {
         html += '<tr style="border-bottom:1px solid #d1d5db;">';
-        html += '<td style="padding:8px;"><span class="ticket">' + r.ticket + '</span></td>';
-        html += '<td style="padding:8px;font-weight:600;">' + (r.pet_nome || '-') + '</td>';
-        html += '<td style="padding:8px;">' + (r.pet_especie || '-') + '</td>';
-        html += '<td style="padding:8px;">' + (r.pet_sexo || '-') + '</td>';
+        html += '<td style="padding:8px;"><span class="ticket">' + esc(r.ticket) + '</span></td>';
+        html += '<td style="padding:8px;font-weight:600;">' + esc(r.pet_nome || '-') + '</td>';
+        html += '<td style="padding:8px;">' + esc(r.pet_especie || '-') + '</td>';
+        html += '<td style="padding:8px;">' + esc(r.pet_sexo || '-') + '</td>';
         html += '<td style="padding:8px;"><span style="background:#f59e0b;color:white;padding:2px 8px;border-radius:4px;font-size:0.75rem;">PENDENTE</span></td>';
         html += '</tr>';
       });

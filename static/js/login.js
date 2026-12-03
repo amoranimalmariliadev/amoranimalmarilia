@@ -243,12 +243,15 @@ class LoginFormHandler {
 }
 
 document.addEventListener('DOMContentLoaded', function() {
-    if (localStorage.getItem('amoranimal_token') === 'admin-static-token') {
+    var token = localStorage.getItem('amoranimal_token');
+    var expiry = parseInt(localStorage.getItem('amoranimal_session_expiry') || '0', 10);
+    if (token === 'admin-static-token' || (token && (!expiry || Date.now() > expiry))) {
       localStorage.removeItem('amoranimal_token');
       localStorage.removeItem('amoranimal_usuario');
       localStorage.removeItem('amoranimal_session_expiry');
+      token = null;
     }
-    if (localStorage.getItem('amoranimal_token')) {
+    if (token) {
       window.location.href = '/index.html';
       return;
     }
@@ -286,7 +289,12 @@ document.addEventListener('visibilitychange', function() {
 });
 
 window.adminLogout = function() {
-  localStorage.removeItem('amoranimal_token');
-  localStorage.removeItem('amoranimal_usuario');
+  if (window.Safe && window.Safe.clearSession) {
+    window.Safe.clearSession();
+  } else {
+    localStorage.removeItem('amoranimal_token');
+    localStorage.removeItem('amoranimal_usuario');
+    localStorage.removeItem('amoranimal_session_expiry');
+  }
   window.location.href = window.location.origin + '/index.html';
 };

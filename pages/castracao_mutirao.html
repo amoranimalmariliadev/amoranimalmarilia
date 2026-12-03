@@ -54,6 +54,7 @@
 <body>
 
 <script>var ROOT='..';</script>
+<script src="../static/js/security.js"></script>
 <script src="../components/header.js"></script>
 <script src="../static/js/api.js"></script>
 
@@ -205,6 +206,11 @@ function formatarDataISOInverso(dataBR) {
 
 var isAdmin = false;
 var eventosAPI = [];
+var esc = window.Safe ? window.Safe.escapeHtml : function (v) {
+  return String(v === null || v === undefined ? '' : v)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+};
 
 function formatarDataBR(d) {
   if (!d) return '';
@@ -241,12 +247,12 @@ function renderizarEventos() {
     var especieNorm = especiePadrao.charAt(0).toUpperCase() + especiePadrao.slice(1).toLowerCase();
     if (especieNorm === 'Gato') especieLabel = '<span class="badge" style="background:#a855f7;color:white;margin-top:4px;"><i class="bi bi-tag-fill me-1"></i>Gatos</span>';
     else if (especieNorm === 'Cachorro') especieLabel = '<span class="badge" style="background:#f59e0b;color:white;margin-top:4px;"><i class="bi bi-tag-fill me-1"></i>Cachorros</span>';
-    else if (especieNorm) especieLabel = '<span class="badge" style="background:#10b981;color:white;margin-top:4px;"><i class="bi bi-tag-fill me-1"></i>' + especieNorm + '</span>';
+    else if (especieNorm) especieLabel = '<span class="badge" style="background:#10b981;color:white;margin-top:4px;"><i class="bi bi-tag-fill me-1"></i>' + esc(especieNorm) + '</span>';
     else especieLabel = '<span class="badge" style="background:#10b981;color:white;margin-top:4px;"><i class="bi bi-tag-fill me-1"></i>Gatos e Cachorros</span>';
 
     var sexoPadraoNorm = (ev.sexoPadrao || 'Ambos').charAt(0).toUpperCase() + (ev.sexoPadrao || 'Ambos').slice(1).toLowerCase();
-    var sexoLabel = '<span class="badge" style="background:#0ea5e9;color:white;margin-top:4px;margin-left:4px;"><i class="bi bi-gender-ambiguous me-1"></i>' + sexoPadraoNorm + '</span>';
-    var periodoLabel = ev.periodo ? '<span class="badge" style="background:#f43f5e;color:white;margin-top:4px;margin-left:4px;"><i class="bi bi-sun me-1"></i>' + (ev.periodo.charAt(0).toUpperCase() + ev.periodo.slice(1).toLowerCase()) + '</span>' : '';
+    var sexoLabel = '<span class="badge" style="background:#0ea5e9;color:white;margin-top:4px;margin-left:4px;"><i class="bi bi-gender-ambiguous me-1"></i>' + esc(sexoPadraoNorm) + '</span>';
+    var periodoLabel = ev.periodo ? '<span class="badge" style="background:#f43f5e;color:white;margin-top:4px;margin-left:4px;"><i class="bi bi-sun me-1"></i>' + esc(ev.periodo.charAt(0).toUpperCase() + ev.periodo.slice(1).toLowerCase()) + '</span>' : '';
 
     if (isIndisponivel) {
       badgeHtml = '<span class="badge badge-info"><i class="bi bi-clock me-1"></i>Em breve</span>';
@@ -255,34 +261,32 @@ function renderizarEventos() {
       badgeHtml = '<span class="badge badge-secondary"><i class="bi bi-check-circle me-1"></i>Encerrado</span>';
       botoesHtml = '<span class="badge badge-secondary d-block text-center mt-2"><i class="bi bi-x-circle me-2"></i>Encerrado</span>';
       if (isAdmin) {
-        botoesHtml += '<a href="../relatorio/castracao.html" onclick="event.preventDefault();sessionStorage.setItem(\'relatorio_evento\',JSON.stringify({data:\'' + ev.data + '\',local:\'' + ev.local.replace(/'/g,"\\'") + '\',id:' + (ev._id || 'null') + '}));location.href=this.href;" class="btn btn-secondary btn-sm w-100 mt-1"><i class="bi bi-bar-chart-steps me-1"></i>Relatório</a>';
+        botoesHtml += '<button type="button" class="btn btn-secondary btn-sm w-100 mt-1 btn-relatorio-evento" data-evento-idx="' + idx + '"><i class="bi bi-bar-chart-steps me-1"></i>Relatório</button>';
       }
     } else {
-      badgeHtml = '<span class="badge badge-success"><i class="bi bi-people-fill me-1"></i>' + (ev.vagas || 0) + ' vagas disponíveis</span>';
-      botoesHtml = '<a href="castracao_mutirao_form.html" onclick="event.preventDefault();sessionStorage.setItem(\'mutirao_evento\',JSON.stringify({id:\'' + (ev._id || '') + '\',data:\'' + ev.data + '\',local:\'' + ev.local.replace(/'/g,"\\'") + '\',endereco:\'' + ev.endereco.replace(/'/g,"\\'") + '\',vagas:' + ev.vagas + ',dataLimite:\'' + ev.dataLimite + '\',especiePadrao:\'' + ev.especiePadrao + '\',sexoPadrao:\'' + (ev.sexoPadrao || 'Ambos') + '\',periodo:\'' + (ev.periodo || 'Manhã') + '\'}));location.href=this.href;" class="btn btn-primary w-100"><i class="bi bi-pencil-square me-2"></i>Inscrever-se</a>';
+      badgeHtml = '<span class="badge badge-success"><i class="bi bi-people-fill me-1"></i>' + (Number(ev.vagas) || 0) + ' vagas disponíveis</span>';
+      botoesHtml = '<button type="button" class="btn btn-primary w-100 btn-inscrever" data-evento-idx="' + idx + '"><i class="bi bi-pencil-square me-2"></i>Inscrever-se</button>';
       if (isAdmin) {
-        botoesHtml += '<a href="../relatorio/castracao.html" onclick="event.preventDefault();sessionStorage.setItem(\'relatorio_evento\',JSON.stringify({data:\'' + ev.data + '\',local:\'' + ev.local.replace(/'/g,"\\'") + '\',id:' + (ev._id || 'null') + '}));location.href=this.href;" class="btn btn-secondary btn-sm w-100 mt-1"><i class="bi bi-bar-chart-steps me-1"></i>Ver Inscrições</a>';
+        botoesHtml += '<button type="button" class="btn btn-secondary btn-sm w-100 mt-1 btn-relatorio-evento" data-evento-idx="' + idx + '"><i class="bi bi-bar-chart-steps me-1"></i>Ver Inscrições</button>';
       }
     }
 
     if (isAdmin) {
-      var dataEscaped = ev.data.replace(/'/g,"\\'");
-      var localEscaped = ev.local.replace(/'/g,"\\'");
       botoesHtml += '<div style="display:flex;gap:4px;margin-top:6px;">' +
-        '<button onclick="mostrarRelatorioGeral(' + (ev._id || 'null') + ',\'' + dataEscaped + '\',\'' + localEscaped + '\')" class="btn btn-warning btn-sm" style="flex:1;"><i class="bi bi-file-text me-1"></i>Relatório Geral</button>' +
-        '<button onclick="excluirEvento(' + idx + ',this)" class="btn btn-danger btn-sm" style="flex:1;"><i class="bi bi-trash me-1"></i>Excluir</button>' +
+        '<button type="button" class="btn btn-warning btn-sm btn-relatorio-geral" data-evento-idx="' + idx + '" style="flex:1;"><i class="bi bi-file-text me-1"></i>Relatório Geral</button>' +
+        '<button type="button" class="btn btn-danger btn-sm btn-excluir-evento" data-evento-idx="' + idx + '" style="flex:1;"><i class="bi bi-trash me-1"></i>Excluir</button>' +
         '</div>';
     }
 
     html += '<div class="col-md-6 col-lg-4 mb-4" ' + opacidade + '>' +
       '<div class="card h-100">' +
         '<div class="card-body">' +
-          '<h5 class="card-title"><i class="bi bi-calendar-event text-primary me-2"></i>' + formatarDataBR(ev.data || ev.data_evento) + '</h5>' +
-          '<h6 class="card-subtitle mb-2 text-muted"><i class="bi bi-geo-alt me-1"></i>' + ev.local + '</h6>' +
-          '<p class="card-text small text-muted">' + ev.endereco + '</p>' +
+          '<h5 class="card-title"><i class="bi bi-calendar-event text-primary me-2"></i>' + esc(formatarDataBR(ev.data || ev.data_evento)) + '</h5>' +
+          '<h6 class="card-subtitle mb-2 text-muted"><i class="bi bi-geo-alt me-1"></i>' + esc(ev.local) + '</h6>' +
+          '<p class="card-text small text-muted">' + esc(ev.endereco) + '</p>' +
           '<p class="card-text">' + badgeHtml + '</p>' +
           especieLabel + sexoLabel + periodoLabel +
-          (ev.dataLimite ? '<p class="text-muted small mt-2"><i class="bi bi-clock me-1"></i>Inscrições até: ' + ev.dataLimite + '</p>' : '<p class="text-muted small mt-2"><i class="bi bi-info-circle me-1"></i>' + (isIndisponivel ? 'Aguardando confirmação' : 'Evento realizado') + '</p>') +
+          (ev.dataLimite ? '<p class="text-muted small mt-2"><i class="bi bi-clock me-1"></i>Inscrições até: ' + esc(ev.dataLimite) + '</p>' : '<p class="text-muted small mt-2"><i class="bi bi-info-circle me-1"></i>' + (isIndisponivel ? 'Aguardando confirmação' : 'Evento realizado') + '</p>') +
           botoesHtml +
         '</div>' +
       '</div>' +
@@ -290,6 +294,55 @@ function renderizarEventos() {
   });
 
   container.innerHTML = html || '<div class="col-12"><p class="text-muted">Nenhum mutirão agendado no momento.</p></div>';
+
+  function eventoDoBotao(btn) {
+    return eventos[Number(btn.dataset.eventoIdx)];
+  }
+
+  container.querySelectorAll('.btn-inscrever').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var ev = eventoDoBotao(btn);
+      if (!ev) return;
+      sessionStorage.setItem('mutirao_evento', JSON.stringify({
+        id: ev._id || '',
+        data: ev.data || '',
+        local: ev.local || '',
+        endereco: ev.endereco || '',
+        vagas: Number(ev.vagas) || 0,
+        dataLimite: ev.dataLimite || '',
+        especiePadrao: ev.especiePadrao || ev.especie || '',
+        sexoPadrao: ev.sexoPadrao || 'Ambos',
+        periodo: ev.periodo || 'Manhã'
+      }));
+      location.href = 'castracao_mutirao_form.html';
+    });
+  });
+
+  container.querySelectorAll('.btn-relatorio-evento').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var ev = eventoDoBotao(btn);
+      if (!ev) return;
+      sessionStorage.setItem('relatorio_evento', JSON.stringify({
+        data: ev.data || '',
+        local: ev.local || '',
+        id: ev._id || null
+      }));
+      location.href = '../relatorio/castracao.html';
+    });
+  });
+
+  container.querySelectorAll('.btn-relatorio-geral').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var ev = eventoDoBotao(btn);
+      if (ev) mostrarRelatorioGeral(ev._id || null, ev.data || '', ev.local || '');
+    });
+  });
+
+  container.querySelectorAll('.btn-excluir-evento').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      excluirEvento(Number(btn.dataset.eventoIdx), btn);
+    });
+  });
 }
 
 function mostrarRelatorioGeral(eventoId, data, local) {
@@ -325,15 +378,15 @@ function mostrarRelatorioGeral(eventoId, data, local) {
       filtradas.forEach(function(ins, i) {
         html += '<tr>' +
           '<td>' + (i + 1) + '</td>' +
-          '<td>' + (ins.tutor_nome || '-') + '</td>' +
-          '<td>' + (ins.tutor_telefone || '-') + '</td>' +
-          '<td>' + (ins.cpf || '-') + '</td>' +
-          '<td>' + (ins.pet_nome || '-') + '</td>' +
-          '<td>' + (ins.pet_especie || '-') + '</td>' +
-          '<td>' + (ins.pet_sexo || '-') + '</td>' +
-          '<td>' + (ins.pet_periodo || '-') + '</td>' +
-          '<td>' + (ins.ticket || '-') + '</td>' +
-          '<td>' + (ins.status || 'PENDENTE') + '</td>' +
+          '<td>' + esc(ins.tutor_nome || '-') + '</td>' +
+          '<td>' + esc(ins.tutor_telefone || '-') + '</td>' +
+          '<td>' + esc(ins.cpf || '-') + '</td>' +
+          '<td>' + esc(ins.pet_nome || '-') + '</td>' +
+          '<td>' + esc(ins.pet_especie || '-') + '</td>' +
+          '<td>' + esc(ins.pet_sexo || '-') + '</td>' +
+          '<td>' + esc(ins.pet_periodo || '-') + '</td>' +
+          '<td>' + esc(ins.ticket || '-') + '</td>' +
+          '<td>' + esc(ins.status || 'PENDENTE') + '</td>' +
           '</tr>';
       });
 
@@ -367,7 +420,7 @@ function excluirEvento(index, btn) {
         var inscricoes = Array.isArray(items) ? items : [];
         if (inscricoes.length === 0) return;
         return Promise.all(inscricoes.map(function(ins) {
-          return apiFetch('/castracao/' + ins.id, { method: 'DELETE' })
+          return apiFetch('/castracao/' + encodeURIComponent(ins.id), { method: 'DELETE' })
             .then(function(r) { if (!r.ok) throw new Error('Erro ao excluir inscrição'); });
         }));
       });
@@ -375,7 +428,7 @@ function excluirEvento(index, btn) {
 
   function excluirEventoAPI() {
     if (!ev._api || !ev._id) return Promise.resolve();
-    return apiFetch('/calendario_mutirao/' + ev._id, { method: 'DELETE' })
+    return apiFetch('/calendario_mutirao/' + encodeURIComponent(ev._id), { method: 'DELETE' })
       .then(function(r) { if (!r.ok) throw new Error('Erro ao excluir evento'); });
   }
 
@@ -480,7 +533,7 @@ function salvarNovaClinica() {
     return;
   }
 
-  var token = localStorage.getItem('amoranimal_token');
+  var token = window.Safe ? window.Safe.isAdmin() : !!localStorage.getItem('amoranimal_token');
   if (!token) { alert('Faça login primeiro.'); return; }
 
   var btn = document.querySelector('#modal-clinica .btn-primary');
@@ -545,7 +598,7 @@ function cadastrarEventoAdmin(e) {
   var btnSubmit = document.querySelector('#admin-form button[type="submit"]');
   if (btnSubmit) { btnSubmit.disabled = true; btnSubmit.innerHTML = '<i class="bi bi-hourglass-split me-1"></i>Cadastrando...'; }
 
-  var token = localStorage.getItem('amoranimal_token');
+  var token = window.Safe ? window.Safe.isAdmin() : !!localStorage.getItem('amoranimal_token');
   if (token) {
     apiFetch('/calendario_mutirao', {
       method: 'POST',
@@ -607,17 +660,22 @@ function atualizarAdminLista() {
   eventos.forEach(function(ev, i) {
     var especieLabel = ev.especiePadrao || 'Gatos e Cachorros';
     html += '<tr>' +
-      '<td style="padding:6px;border-bottom:1px solid var(--border-color);">' + ev.data + '</td>' +
-      '<td style="padding:6px;border-bottom:1px solid var(--border-color);">' + ev.local + '</td>' +
-      '<td style="padding:6px;border-bottom:1px solid var(--border-color);">' + especieLabel + '</td>' +
-      '<td style="padding:6px;border-bottom:1px solid var(--border-color);">' + (ev.sexoPadrao || 'Ambos') + '</td>' +
-      '<td style="padding:6px;border-bottom:1px solid var(--border-color);">' + (ev.periodo || 'Manhã') + '</td>' +
-      '<td style="padding:6px;border-bottom:1px solid var(--border-color);">' + ev.vagas + '</td>' +
-      '<td style="padding:6px;border-bottom:1px solid var(--border-color);text-align:center;"><button onclick="excluirEvento(' + i + ',this)" class="btn btn-danger btn-sm"><i class="bi bi-trash"></i></button></td>' +
+      '<td style="padding:6px;border-bottom:1px solid var(--border-color);">' + esc(ev.data) + '</td>' +
+      '<td style="padding:6px;border-bottom:1px solid var(--border-color);">' + esc(ev.local) + '</td>' +
+      '<td style="padding:6px;border-bottom:1px solid var(--border-color);">' + esc(especieLabel) + '</td>' +
+      '<td style="padding:6px;border-bottom:1px solid var(--border-color);">' + esc(ev.sexoPadrao || 'Ambos') + '</td>' +
+      '<td style="padding:6px;border-bottom:1px solid var(--border-color);">' + esc(ev.periodo || 'Manhã') + '</td>' +
+      '<td style="padding:6px;border-bottom:1px solid var(--border-color);">' + (Number(ev.vagas) || 0) + '</td>' +
+      '<td style="padding:6px;border-bottom:1px solid var(--border-color);text-align:center;"><button type="button" class="btn btn-danger btn-sm btn-excluir-admin" data-evento-idx="' + i + '"><i class="bi bi-trash"></i></button></td>' +
       '</tr>';
   });
   html += '</tbody></table>';
   container.innerHTML = html;
+  container.querySelectorAll('.btn-excluir-admin').forEach(function(btn) {
+    btn.addEventListener('click', function () {
+      excluirEvento(Number(btn.dataset.eventoIdx), btn);
+    });
+  });
 }
 
 function carregarEventosAPI() {
@@ -628,7 +686,7 @@ function carregarEventosAPI() {
 }
 
 document.addEventListener('DOMContentLoaded', function() {
-  var isAdminLogin = !!localStorage.getItem('amoranimal_token');
+  var isAdminLogin = window.Safe ? window.Safe.isAdmin() : !!localStorage.getItem('amoranimal_token');
   if (isAdminLogin) {
     isAdmin = true;
     document.getElementById('admin-section').style.display = 'block';
